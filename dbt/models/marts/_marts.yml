@@ -1,0 +1,340 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      Customer dimension, one row per customer version (SCD2, point-in-time) plus an 'unknown' member row for
+      orders whose customer is missing from the export. Hashed PII only.
+    config:
+      contract: {enforced: true}
+    tests:
+      - dbt_utils.expression_is_true:
+          description: Exactly one unknown member exists, and it is the only row without a customer_id.
+          arguments:
+            expression: "(customer_sk = 'unknown') = (customer_id is null)"
+      - dbt_utils.mutually_exclusive_ranges:
+          description: Point-in-time join safety - a customer's versions never overlap.
+          arguments:
+            lower_bound_column: valid_from
+            upper_bound_column: "coalesce(valid_to, '9999-12-31'::timestamptz)"
+            partition_by: customer_id
+            gaps: not_allowed
+          config:
+            where: "customer_sk <> 'unknown'"
+      - dbt_utils.expression_is_true:
+          description: >
+            The unknown member is valid from 1900-01-01 00:00 UTC, whatever the session time zone, so a
+            point-in-time join for any order finds it.
+          arguments:
+            expression: "valid_from = '1900-01-01 00:00:00+00'::timestamptz and valid_to is null and is_current"
+          config:
+            where: "customer_sk = 'unknown'"
+      - dbt_utils.expression_is_true:
+          description: Every version has a validity start and flags.
+          arguments:
+            expression: "valid_from is not null and is_current is not null and is_test is not null"
+    columns:
+      - name: customer_sk
+        description: Surrogate key of (customer_id, valid_from); 'unknown' for the unknown member.
+        data_type: text
+        tests: [unique, not_null]
+      - name: customer_id
+        description: Natural customer key (null for the unknown member).
+        data_type: bigint
+      - name: display_name
+        description: Display name (non-identifying).
+        data_type: text
+      - name: email_hash
+        description: Salted hash of the email.
+        data_type: text
+      - name: phone_hash
+        description: Salted hash of the phone.
+        data_type: text
+      - name: email_domain
+        description: Email domain.
+        data_type: text
+      - name: is_test
+        description: True for test/internal customers.
+        data_type: boolean
+      - name: valid_from
+        description: Start of this version's validity.
+        data_type: timestamptz
+      - name: valid_to
+        description: End of this version's validity (exclusive); null when current.
+        data_type: timestamptz
+      - name: is_current
+        description: True for the current version.
+        data_type: boolean
+
+  - name: fct_orders
+    description: >
+      One row per order with the point-in-time customer key and the single Finance revenue-eligibility rule
+      (is_revenue_eligible). Deleted orders are retained and flagged.
+    config:
+      contract: {enforced: true}
+    tests:
+      - dbt_utils.expression_is_true:
+          description: Finance rule - eligible means not deleted, not returned, not a test customer. Guards against the flag drifting from the rule.
+          arguments:
+            expression: "is_revenue_eligible = (not is_deleted and status <> 'returned' and not coalesce(is_test_customer, false))"
+      - dbt_utils.expression_is_true:
+          description: order_date is the UTC calendar date of created_at (the date Finance reports on).
+          arguments:
+            expression: "order_date = (created_at at time zone 'UTC')::date"
+      - dbt_utils.expression_is_true:
+          description: Payment counters are never negative and an order with no payments has no paid amount.
+          arguments:
+            expression: "payment_count >= 0 and (payment_count > 0 or paid_amount_usd = 0)"
+      - dbt_utils.expression_is_true:
+          description: Every flag and measure Finance filters or sums on is populated (null would silently drop rows from filters).
+          arguments:
+            expression: >
+              customer_id is not null and created_at is not null and order_date is not null and is_deleted is not null
+              and is_test_customer is not null and is_revenue_eligible is not null and payment_count is not null
+              and paid_amount_usd is not null
+    columns:
+      - name: order_id
+        description: Order primary key.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+          - dbt_utils.cardinality_equality:
+              description: Completeness - every current-state order is in the fact, including deleted ones, and nothing else.
+              arguments:
+                field: order_id
+                to: ref('orders')
+      - name: customer_id
+        description: Customer natural key.
+        data_type: bigint
+      - name: customer_sk
+        description: dim_customers version valid at order creation; earliest version, else 'unknown'.
+        data_type: text
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_sk
+      - name: status
+        description: Latest known order status.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              description: The eligibility rule compares status to 'returned'; an unexpected value would bypass it.
+              arguments:
+                values: [placed, shipped, completed, return_pending, returned]
+      - name: created_at
+        description: Order creation time.
+        data_type: timestamptz
+      - name: order_date
+        description: Order creation date in UTC.
+        data_type: date
+      - name: is_deleted
+        description: True when the order was deleted at source.
+        data_type: boolean
+      - name: is_test_customer
+        description: True when the customer is a test customer (current flag).
+        data_type: boolean
+      - name: payment_count
+        description: Number of payments of any status.
+        data_type: bigint
+      - name: paid_amount_usd
+        description: Sum of successful payments in USD; 0.00 if none.
+        data_type: numeric(12,2)
+      - name: is_revenue_eligible
+        description: Finance rule - not deleted, not returned, not a test customer. The only definition of eligibility.
+        data_type: boolean
+
+  - name: fct_payments
+    description: >
+      One row per payment with USD amount and is_revenue, the single place Finance's revenue rule is applied
+      (successful, not deleted payment on a revenue-eligible order).
+    config:
+      contract: {enforced: true}
+    tests:
+      - dbt_utils.expression_is_true:
+          description: USD amount is exactly cents / 100 (no float rounding).
+          arguments:
+            expression: "amount_usd = amount_cents / 100.0"
+      - dbt_utils.expression_is_true:
+          description: Measures and the revenue flag are always populated (a null is_revenue would drop a payment from daily_revenue silently).
+          arguments:
+            expression: "amount_cents is not null and amount_usd is not null and is_revenue is not null and created_at is not null"
+      - dbt_utils.expression_is_true:
+          description: Only successful payments with a known order date can be revenue.
+          arguments:
+            expression: "status = 'success' and order_date is not null"
+          config:
+            where: "is_revenue"
+    columns:
+      - name: payment_id
+        description: Payment primary key.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+          - dbt_utils.cardinality_equality:
+              description: Completeness - every current-state payment is in the fact, and nothing else.
+              arguments:
+                field: payment_id
+                to: ref('payments')
+      - name: order_id
+        description: Order foreign key.
+        data_type: bigint
+        tests:
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+              config:
+                warn_if: ">0"
+                error_if: ">50"
+      - name: customer_id
+        description: Customer of the order (null if order unknown).
+        data_type: bigint
+      - name: order_date
+        description: UTC date of the order.
+        data_type: date
+      - name: payment_method
+        description: Payment method.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              description: Finance reports per method; a new method appears as a new revenue line and should be agreed with Finance first.
+              arguments:
+                values: [credit_card, bank_transfer, coupon, gift_card, apple_pay]
+              config:
+                severity: warn
+      - name: gateway
+        description: Payment gateway.
+        data_type: text
+      - name: status
+        description: Payment status.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [pending, success, failed]
+      - name: amount_cents
+        description: Amount in cents.
+        data_type: integer
+      - name: amount_usd
+        description: Amount in USD (cents / 100).
+        data_type: numeric(12,2)
+        tests:
+          - dbt_utils.accepted_range:
+              description: Single payments outside 0 - 1,000 USD are suspicious (refund keyed as a payment, extra zeros).
+              arguments:
+                min_value: 0
+                max_value: 1000
+              config:
+                warn_if: ">0"
+                error_if: ">20"
+      - name: created_at
+        description: Payment creation time.
+        data_type: timestamptz
+      - name: is_revenue
+        description: True when status is success, the payment is not deleted and the order is revenue-eligible.
+        data_type: boolean
+
+  - name: daily_revenue
+    description: Recognised revenue by order date and payment method (fct_payments where is_revenue).
+    config:
+      contract: {enforced: true}
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_date, payment_method]
+      - dbt_utils.expression_is_true:
+          description: Dates are within the data's plausible range (shop opened 2018; nothing in the future).
+          arguments:
+            expression: "order_date between '2018-01-01' and current_date"
+    columns:
+      - name: order_date
+        description: UTC order date.
+        data_type: date
+        tests: [not_null]
+      - name: payment_method
+        description: Payment method.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [credit_card, bank_transfer, coupon, gift_card, apple_pay]
+              config:
+                severity: warn
+      - name: order_count
+        description: Distinct orders with revenue.
+        data_type: bigint
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: amount_usd
+        description: Revenue in USD.
+        data_type: numeric(12,2)
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              description: A negative day/method total means refunds exceed sales - flag for Finance review.
+              arguments:
+                min_value: 0
+              config:
+                warn_if: ">0"
+                error_if: ">5"
+
+  - name: revenue_reconciliation
+    description: >
+      Daily revenue by payment method compared with Finance's export, restricted to Finance's date range.
+      assert_revenue_reconciles warns on every row where is_match is false.
+    config:
+      contract: {enforced: true}
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_date, payment_method]
+      - dbt_utils.expression_is_true:
+          description: Deltas are exactly ours minus Finance's.
+          arguments:
+            expression: "delta_order_count = our_order_count - finance_order_count and delta_amount_usd = our_amount_usd - finance_amount_usd"
+      - dbt_utils.expression_is_true:
+          description: No silent zeros - every compared figure is populated (missing sides are coalesced to 0 by design).
+          arguments:
+            expression: "our_order_count is not null and finance_order_count is not null and our_amount_usd is not null and finance_amount_usd is not null"
+    columns:
+      - name: order_date
+        description: UTC order date.
+        data_type: date
+        tests: [not_null]
+      - name: payment_method
+        description: Payment method.
+        data_type: text
+        tests: [not_null]
+      - name: our_order_count
+        description: Orders with revenue in our warehouse (0 if missing).
+        data_type: bigint
+      - name: finance_order_count
+        description: Orders reported by Finance (0 if missing).
+        data_type: integer
+      - name: our_amount_usd
+        description: Our revenue in USD (0 if missing).
+        data_type: numeric(12,2)
+      - name: finance_amount_usd
+        description: Finance revenue in USD (0 if missing).
+        data_type: numeric(12,2)
+      - name: delta_order_count
+        description: Our order count minus Finance's.
+        data_type: bigint
+      - name: delta_amount_usd
+        description: Our amount minus Finance's.
+        data_type: numeric(12,2)
+      - name: is_match
+        description: True when both deltas are zero.
+        data_type: boolean
+        tests: [not_null]

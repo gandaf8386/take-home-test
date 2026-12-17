@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: customers_pii
+    description: >
+      Clear-text PII (name, email, phone) for current customers. Restricted to the pii_reader role;
+      analyst-facing models only expose hashed or masked values.
+    columns:
+      - name: customer_id
+        description: Customer primary key.
+        tests: [unique, not_null]
+      - name: first_name
+        description: Customer first name.
+        meta: {contains_pii: true}
+      - name: last_name
+        description: Customer last name.
+        meta: {contains_pii: true}
+      - name: email
+        description: Customer email address.
+        meta: {contains_pii: true}
+      - name: phone
+        description: Customer phone number.
+        meta: {contains_pii: true}

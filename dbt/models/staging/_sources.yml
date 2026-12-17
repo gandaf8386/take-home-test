@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw landing schema loaded by scripts/load_raw.py. All business columns are text; no transformation applied.
+    schema: raw
+    tables:
+      - name: cdc_orders
+        description: CDC change events for orders (insert/update/delete), one row per event.
+        loaded_at_field: "ingested_at::timestamptz"
+        freshness:
+          warn_after: {count: 12, period: hour}
+          error_after: {count: 24, period: hour}
+      - name: cdc_payments
+        description: CDC change events for payments (insert/update/delete), one row per event.
+        loaded_at_field: "ingested_at::timestamptz"
+        freshness:
+          warn_after: {count: 12, period: hour}
+          error_after: {count: 24, period: hour}
+      - name: customers
+        description: Customer export snapshot (contains PII), one row per customer per export file.

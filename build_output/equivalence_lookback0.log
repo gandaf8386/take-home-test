@@ -1,0 +1,790 @@
+# Lookback-0 verification (manual run, see README > Incremental approach):
+# batch 1 built normally; batch 2 built with --vars '{cdc_lookback_days: 0}', then the shadow full refresh, then the equivalence tests.
+04:35:15  Running with dbt=1.12.8
+04:35:15  Registered adapter: postgres=1.11.0
+04:35:15  Unable to do partial parsing because config vars, config profile, or config target have changed
+04:35:20  Found 16 models, 141 data tests, 1 seed, 1 operation, 1 snapshot, 3 sources, 605 macros, 17 unit tests
+04:35:20  
+04:35:20  Concurrency: 4 threads (target='dev')
+04:35:20  
+04:35:20  1 of 151 START sql view model staging.stg_app__customers ....................... [RUN]
+04:35:20  2 of 151 START sql view model staging.stg_cdc__orders .......................... [RUN]
+04:35:20  3 of 151 START sql view model staging.stg_cdc__payments ........................ [RUN]
+04:35:20  4 of 151 START seed file seeds.finance_daily_revenue ........................... [RUN]
+04:35:21  4 of 151 OK loaded seed file seeds.finance_daily_revenue ....................... [INSERT 31 in 0.26s]
+04:35:21  1 of 151 OK created sql view model staging.stg_app__customers .................. [CREATE VIEW in 0.35s]
+04:35:21  2 of 151 OK created sql view model staging.stg_cdc__orders ..................... [CREATE VIEW in 0.35s]
+04:35:21  3 of 151 OK created sql view model staging.stg_cdc__payments ................... [CREATE VIEW in 0.35s]
+04:35:21  5 of 151 START test dbt_utils_expression_is_true_stg_app__customers_email___space_space_space_  [RUN]
+04:35:21  6 of 151 START test dbt_utils_expression_is_true_stg_app__customers_first_name_is_not_null_and_last_name_is_not_null_and_phone_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [RUN]
+04:35:21  7 of 151 START test dbt_utils_expression_is_true_stg_app__customers_last_name___space_  [RUN]
+04:35:21  8 of 151 START test dbt_utils_expression_is_true_stg_app__customers_updated_at_created_at  [RUN]
+04:35:21  6 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_first_name_is_not_null_and_last_name_is_not_null_and_phone_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [PASS in 0.10s]
+04:35:21  5 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_email___space_space_space_  [PASS in 0.11s]
+04:35:21  7 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_last_name___space_  [PASS in 0.11s]
+04:35:21  8 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_updated_at_created_at  [PASS in 0.11s]
+04:35:21  9 of 151 START test not_null_stg_app__customers_customer_id .................... [RUN]
+04:35:21  10 of 151 START test not_null_stg_app__customers_email ......................... [RUN]
+04:35:21  11 of 151 START test not_null_stg_app__customers_is_test ....................... [RUN]
+04:35:21  12 of 151 START test unique_stg_app__customers_customer_id ..................... [RUN]
+04:35:21  9 of 151 PASS not_null_stg_app__customers_customer_id .......................... [PASS in 0.09s]
+04:35:21  10 of 151 PASS not_null_stg_app__customers_email ............................... [PASS in 0.10s]
+04:35:21  11 of 151 PASS not_null_stg_app__customers_is_test ............................. [PASS in 0.09s]
+04:35:21  12 of 151 PASS unique_stg_app__customers_customer_id ........................... [PASS in 0.09s]
+04:35:21  13 of 151 START test unique_stg_app__customers_email ........................... [RUN]
+04:35:21  14 of 151 START test accepted_values_stg_cdc__orders_op__r__c__u__d ............ [RUN]
+04:35:21  15 of 151 START test accepted_values_stg_cdc__orders_status__placed__shipped__completed__return_pending__returned  [RUN]
+04:35:21  16 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_customer_id_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [RUN]
+04:35:21  13 of 151 PASS unique_stg_app__customers_email ................................. [PASS in 0.13s]
+04:35:21  17 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_ingested_at_source_ts  [RUN]
+04:35:21  14 of 151 PASS accepted_values_stg_cdc__orders_op__r__c__u__d .................. [PASS in 0.19s]
+04:35:21  15 of 151 PASS accepted_values_stg_cdc__orders_status__placed__shipped__completed__return_pending__returned  [PASS in 0.19s]
+04:35:21  16 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_customer_id_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [PASS in 0.19s]
+04:35:21  18 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_is_delete_op_d_  [RUN]
+04:35:21  19 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_source_ts_is_not_null_and_ingested_at_is_not_null  [RUN]
+04:35:21  20 of 151 START test not_null_stg_cdc__orders_event_id ......................... [RUN]
+04:35:21  17 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_ingested_at_source_ts  [PASS in 0.15s]
+04:35:21  21 of 151 START test not_null_stg_cdc__orders_kafka_offset ..................... [RUN]
+04:35:21  18 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_is_delete_op_d_ .... [PASS in 0.14s]
+04:35:21  20 of 151 PASS not_null_stg_cdc__orders_event_id ............................... [PASS in 0.14s]
+04:35:21  22 of 151 START test not_null_stg_cdc__orders_lsn .............................. [RUN]
+04:35:21  23 of 151 START test not_null_stg_cdc__orders_order_id ......................... [RUN]
+04:35:21  19 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_source_ts_is_not_null_and_ingested_at_is_not_null  [PASS in 0.16s]
+04:35:21  24 of 151 START test accepted_values_stg_cdc__payments_gateway__adyen__stripe .. [RUN]
+04:35:21  21 of 151 PASS not_null_stg_cdc__orders_kafka_offset ........................... [PASS in 0.13s]
+04:35:21  25 of 151 START test accepted_values_stg_cdc__payments_op__r__c__u__d .......... [RUN]
+04:35:21  24 of 151 PASS accepted_values_stg_cdc__payments_gateway__adyen__stripe ........ [PASS in 0.12s]
+04:35:21  23 of 151 PASS not_null_stg_cdc__orders_order_id ............................... [PASS in 0.15s]
+04:35:21  22 of 151 PASS not_null_stg_cdc__orders_lsn .................................... [PASS in 0.16s]
+04:35:21  26 of 151 START test accepted_values_stg_cdc__payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [RUN]
+04:35:21  27 of 151 START test accepted_values_stg_cdc__payments_status__pending__success__failed  [RUN]
+04:35:21  28 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_ingested_at_source_ts  [RUN]
+04:35:21  25 of 151 PASS accepted_values_stg_cdc__payments_op__r__c__u__d ................ [PASS in 0.14s]
+04:35:21  29 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_is_delete_op_d_  [RUN]
+04:35:22  27 of 151 PASS accepted_values_stg_cdc__payments_status__pending__success__failed  [PASS in 0.20s]
+04:35:22  26 of 151 PASS accepted_values_stg_cdc__payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [PASS in 0.20s]
+04:35:22  28 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_ingested_at_source_ts  [PASS in 0.20s]
+04:35:22  30 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [RUN]
+04:35:22  31 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_source_ts_is_not_null_and_ingested_at_is_not_null  [RUN]
+04:35:22  32 of 151 START test not_null_stg_cdc__payments_event_id ....................... [RUN]
+04:35:22  29 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_is_delete_op_d_ .. [PASS in 0.16s]
+04:35:22  33 of 151 START test not_null_stg_cdc__payments_kafka_offset ................... [RUN]
+04:35:22  32 of 151 PASS not_null_stg_cdc__payments_event_id ............................. [PASS in 0.15s]
+04:35:22  30 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [PASS in 0.17s]
+04:35:22  31 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_source_ts_is_not_null_and_ingested_at_is_not_null  [PASS in 0.17s]
+04:35:22  34 of 151 START test not_null_stg_cdc__payments_lsn ............................ [RUN]
+04:35:22  35 of 151 START test not_null_stg_cdc__payments_payment_id ..................... [RUN]
+04:35:22  36 of 151 START snapshot snapshots.snap_customers .............................. [RUN]
+04:35:22  33 of 151 PASS not_null_stg_cdc__payments_kafka_offset ......................... [PASS in 0.14s]
+04:35:22  37 of 151 START sql incremental model core.orders_events ....................... [RUN]
+04:35:22  35 of 151 PASS not_null_stg_cdc__payments_payment_id ........................... [PASS in 0.26s]
+04:35:22  34 of 151 PASS not_null_stg_cdc__payments_lsn .................................. [PASS in 0.29s]
+04:35:22  38 of 151 START sql incremental model core.payments_events ..................... [RUN]
+04:35:22  36 of 151 OK snapshotted snapshots.snap_customers .............................. [INSERT 0 15 in 0.44s]
+04:35:22  39 of 151 START sql table model core.customers_history ......................... [RUN]
+04:35:22  40 of 151 START sql table model pii.customers_pii .............................. [RUN]
+04:35:22  37 of 151 OK created sql incremental model core.orders_events .................. [INSERT 0 5557 in 0.58s]
+04:35:22  41 of 151 START test dbt_utils_expression_is_true_orders_events_order_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [RUN]
+04:35:23  38 of 151 OK created sql incremental model core.payments_events ................ [INSERT 0 3036 in 0.44s]
+04:35:23  42 of 151 START test dbt_utils_unique_combination_of_columns_orders_events_order_id__lsn  [RUN]
+04:35:23  39 of 151 OK created sql table model core.customers_history .................... [SELECT 515 in 0.51s]
+04:35:23  43 of 151 START test not_null_orders_events_event_id ........................... [RUN]
+04:35:23  42 of 151 PASS dbt_utils_unique_combination_of_columns_orders_events_order_id__lsn  [PASS in 0.25s]
+04:35:23  40 of 151 OK created sql table model pii.customers_pii ......................... [SELECT 500 in 0.55s]
+04:35:23  44 of 151 START test unique_orders_events_event_id ............................. [RUN]
+04:35:23  45 of 151 START test assert_cdc_immutable_attributes ........................... [RUN]
+04:35:23  41 of 151 PASS dbt_utils_expression_is_true_orders_events_order_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [PASS in 0.42s]
+04:35:23  46 of 151 START test assert_no_payment_gaps .................................... [RUN]
+04:35:23  46 of 151 WARN 4 assert_no_payment_gaps ........................................ [WARN 4 in 0.22s]
+04:35:23  47 of 151 START test assert_payment_status_no_regression ....................... [RUN]
+04:35:23  43 of 151 PASS not_null_orders_events_event_id ................................. [PASS in 0.35s]
+04:35:23  48 of 151 START test dbt_utils_expression_is_true_payments_events_payment_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [RUN]
+04:35:23  44 of 151 PASS unique_orders_events_event_id ................................... [PASS in 0.35s]
+04:35:23  49 of 151 START test dbt_utils_unique_combination_of_columns_payments_events_payment_id__lsn  [RUN]
+04:35:23  45 of 151 PASS assert_cdc_immutable_attributes ................................. [PASS in 0.40s]
+04:35:23  50 of 151 START test not_null_payments_events_event_id ......................... [RUN]
+04:35:24  49 of 151 PASS dbt_utils_unique_combination_of_columns_payments_events_payment_id__lsn  [PASS in 0.32s]
+04:35:24  51 of 151 START test unique_payments_events_event_id ........................... [RUN]
+04:35:24  47 of 151 PASS assert_payment_status_no_regression ............................. [PASS in 0.51s]
+04:35:24  52 of 151 START test dbt_utils_expression_is_true_customers_history_display_name_space_space_  [RUN]
+04:35:24  48 of 151 PASS dbt_utils_expression_is_true_payments_events_payment_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [PASS in 0.52s]
+04:35:24  53 of 151 START test dbt_utils_expression_is_true_customers_history_email_hash_0_9a_f_64_and_phone_hash_is_null_or_phone_hash_0_9a_f_64_  [RUN]
+04:35:24  50 of 151 PASS not_null_payments_events_event_id ............................... [PASS in 0.51s]
+04:35:24  54 of 151 START test dbt_utils_expression_is_true_customers_history_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null_and_email_hash_is_not_null_and_email_domain_is_not_null  [RUN]
+04:35:24  51 of 151 PASS unique_payments_events_event_id ................................. [PASS in 0.38s]
+04:35:24  55 of 151 START test dbt_utils_mutually_exclusive_ranges_customers_history_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [RUN]
+04:35:24  55 of 151 PASS dbt_utils_mutually_exclusive_ranges_customers_history_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [PASS in 0.22s]
+04:35:24  52 of 151 PASS dbt_utils_expression_is_true_customers_history_display_name_space_space_  [PASS in 0.53s]
+04:35:24  56 of 151 START test dbt_utils_unique_combination_of_columns_customers_history_customer_id__valid_from  [RUN]
+04:35:24  57 of 151 START test not_null_customers_history_customer_id .................... [RUN]
+04:35:24  54 of 151 PASS dbt_utils_expression_is_true_customers_history_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null_and_email_hash_is_not_null_and_email_domain_is_not_null  [PASS in 0.41s]
+04:35:24  58 of 151 START test not_null_customers_pii_customer_id ........................ [RUN]
+04:35:24  53 of 151 PASS dbt_utils_expression_is_true_customers_history_email_hash_0_9a_f_64_and_phone_hash_is_null_or_phone_hash_0_9a_f_64_  [PASS in 0.54s]
+04:35:24  59 of 151 START test unique_customers_pii_customer_id .......................... [RUN]
+04:35:24  58 of 151 PASS not_null_customers_pii_customer_id .............................. [PASS in 0.08s]
+04:35:24  60 of 151 START sql table model core.order_status_history ...................... [RUN]
+04:35:24  59 of 151 PASS unique_customers_pii_customer_id ................................ [PASS in 0.07s]
+04:35:24  56 of 151 PASS dbt_utils_unique_combination_of_columns_customers_history_customer_id__valid_from  [PASS in 0.15s]
+04:35:24  57 of 151 PASS not_null_customers_history_customer_id .......................... [PASS in 0.15s]
+04:35:24  61 of 151 START sql incremental model core.orders .............................. [RUN]
+04:35:24  62 of 151 START sql incremental model core.payments ............................ [RUN]
+04:35:24  63 of 151 START sql view model core.customers_current .......................... [RUN]
+04:35:25  63 of 151 OK created sql view model core.customers_current ..................... [CREATE VIEW in 0.27s]
+04:35:25  64 of 151 START sql table model marts.dim_customers ............................ [RUN]
+04:35:25  60 of 151 OK created sql table model core.order_status_history ................. [SELECT 9335 in 0.36s]
+04:35:25  65 of 151 START test dbt_utils_cardinality_equality_customers_current_customer_id__customer_id__ref_stg_app__customers_  [RUN]
+04:35:25  62 of 151 OK created sql incremental model core.payments ....................... [MERGE 1573 in 0.39s]
+04:35:25  66 of 151 START test not_null_customers_current_customer_id .................... [RUN]
+04:35:25  61 of 151 OK created sql incremental model core.orders ......................... [MERGE 2378 in 0.45s]
+04:35:25  67 of 151 START test unique_customers_current_customer_id ...................... [RUN]
+04:35:25  65 of 151 PASS dbt_utils_cardinality_equality_customers_current_customer_id__customer_id__ref_stg_app__customers_  [PASS in 0.18s]
+04:35:25  68 of 151 START test accepted_values_order_status_history_status__placed__shipped__completed__return_pending__returned  [RUN]
+04:35:25  66 of 151 PASS not_null_customers_current_customer_id .......................... [PASS in 0.15s]
+04:35:25  67 of 151 PASS unique_customers_current_customer_id ............................ [PASS in 0.14s]
+04:35:25  69 of 151 START test assert_one_current_version ................................ [RUN]
+04:35:25  70 of 151 START test assert_order_status_transitions_valid ..................... [RUN]
+04:35:25  64 of 151 OK created sql table model marts.dim_customers ....................... [INSERT 0 516 in 0.33s]
+04:35:25  71 of 151 START test dbt_utils_expression_is_true_order_status_history_valid_to_valid_from  [RUN]
+04:35:25  68 of 151 PASS accepted_values_order_status_history_status__placed__shipped__completed__return_pending__returned  [PASS in 0.14s]
+04:35:25  72 of 151 START test dbt_utils_mutually_exclusive_ranges_order_status_history_not_allowed__valid_from__order_id__coalesce_valid_to_9999_12_31_timestamptz_  [RUN]
+04:35:25  70 of 151 PASS assert_order_status_transitions_valid ........................... [PASS in 0.13s]
+04:35:25  69 of 151 PASS assert_one_current_version ...................................... [PASS in 0.14s]
+04:35:25  73 of 151 START test dbt_utils_unique_combination_of_columns_order_status_history_order_id___lsn  [RUN]
+04:35:25  74 of 151 START test not_null_order_status_history_order_id .................... [RUN]
+04:35:25  71 of 151 PASS dbt_utils_expression_is_true_order_status_history_valid_to_valid_from  [PASS in 0.16s]
+04:35:25  75 of 151 START test not_null_order_status_history_status ...................... [RUN]
+04:35:25  72 of 151 PASS dbt_utils_mutually_exclusive_ranges_order_status_history_not_allowed__valid_from__order_id__coalesce_valid_to_9999_12_31_timestamptz_  [PASS in 0.17s]
+04:35:25  76 of 151 START test not_null_order_status_history_valid_from .................. [RUN]
+04:35:25  74 of 151 PASS not_null_order_status_history_order_id .......................... [PASS in 0.15s]
+04:35:25  73 of 151 PASS dbt_utils_unique_combination_of_columns_order_status_history_order_id___lsn  [PASS in 0.15s]
+04:35:25  77 of 151 START test dbt_utils_expression_is_true_payments__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [RUN]
+04:35:25  78 of 151 START test dbt_utils_expression_is_true_payments_amount_cents_0 ...... [RUN]
+04:35:25  75 of 151 PASS not_null_order_status_history_status ............................ [PASS in 0.16s]
+04:35:25  79 of 151 START test dbt_utils_expression_is_true_payments_created_at_current_timestamp  [RUN]
+04:35:25  76 of 151 PASS not_null_order_status_history_valid_from ........................ [PASS in 0.17s]
+04:35:25  80 of 151 START test dbt_utils_expression_is_true_payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_status_in_pending_success_failed_  [RUN]
+04:35:25  78 of 151 WARN 4 dbt_utils_expression_is_true_payments_amount_cents_0 .......... [WARN 4 in 0.16s]
+04:35:25  77 of 151 PASS dbt_utils_expression_is_true_payments__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [PASS in 0.17s]
+04:35:25  81 of 151 START test dbt_utils_expression_is_true_payments_updated_at_created_at  [RUN]
+04:35:25  82 of 151 START test not_null_payments_payment_id .............................. [RUN]
+04:35:25  79 of 151 PASS dbt_utils_expression_is_true_payments_created_at_current_timestamp  [PASS in 0.15s]
+04:35:25  83 of 151 START test relationships_payments_events_payment_id__payment_id__ref_payments_  [RUN]
+04:35:26  80 of 151 PASS dbt_utils_expression_is_true_payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_status_in_pending_success_failed_  [PASS in 0.16s]
+04:35:26  84 of 151 START test relationships_payments_payment_id__payment_id__ref_payments_events_  [RUN]
+04:35:26  81 of 151 PASS dbt_utils_expression_is_true_payments_updated_at_created_at ..... [PASS in 0.14s]
+04:35:26  82 of 151 PASS not_null_payments_payment_id .................................... [PASS in 0.14s]
+04:35:26  85 of 151 START test unique_payments_payment_id ................................ [RUN]
+04:35:26  86 of 151 START test assert_current_state_matches_events ....................... [RUN]
+04:35:26  83 of 151 PASS relationships_payments_events_payment_id__payment_id__ref_payments_  [PASS in 0.15s]
+04:35:26  87 of 151 START test dbt_utils_expression_is_true_orders__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [RUN]
+04:35:26  84 of 151 PASS relationships_payments_payment_id__payment_id__ref_payments_events_  [PASS in 0.14s]
+04:35:26  88 of 151 START test dbt_utils_expression_is_true_orders_created_at_current_timestamp  [RUN]
+04:35:26  85 of 151 PASS unique_payments_payment_id ...................................... [PASS in 0.23s]
+04:35:26  89 of 151 START test dbt_utils_expression_is_true_orders_created_at_is_not_null_and_status_in_placed_shipped_completed_return_pending_returned_  [RUN]
+04:35:26  86 of 151 PASS assert_current_state_matches_events ............................. [PASS in 0.28s]
+04:35:26  87 of 151 PASS dbt_utils_expression_is_true_orders__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [PASS in 0.23s]
+04:35:26  90 of 151 START test dbt_utils_expression_is_true_orders_updated_at_created_at . [RUN]
+04:35:26  91 of 151 START test not_null_orders_order_id .................................. [RUN]
+04:35:26  88 of 151 PASS dbt_utils_expression_is_true_orders_created_at_current_timestamp  [PASS in 0.27s]
+04:35:26  92 of 151 START test relationships_orders_customer_id__customer_id__ref_stg_app__customers_  [RUN]
+04:35:26  89 of 151 PASS dbt_utils_expression_is_true_orders_created_at_is_not_null_and_status_in_placed_shipped_completed_return_pending_returned_  [PASS in 0.17s]
+04:35:26  93 of 151 START test relationships_orders_events_order_id__order_id__ref_orders_  [RUN]
+04:35:26  90 of 151 PASS dbt_utils_expression_is_true_orders_updated_at_created_at ....... [PASS in 0.16s]
+04:35:26  91 of 151 PASS not_null_orders_order_id ........................................ [PASS in 0.16s]
+04:35:26  94 of 151 START test relationships_orders_order_id__order_id__ref_orders_events_  [RUN]
+04:35:26  95 of 151 START test relationships_payments_order_id__order_id__ref_orders_ .... [RUN]
+04:35:26  92 of 151 WARN 3 relationships_orders_customer_id__customer_id__ref_stg_app__customers_  [WARN 3 in 0.17s]
+04:35:26  96 of 151 START test unique_orders_order_id .................................... [RUN]
+04:35:26  93 of 151 PASS relationships_orders_events_order_id__order_id__ref_orders_ ..... [PASS in 0.16s]
+04:35:26  97 of 151 START test dbt_utils_expression_is_true_dim_customers__customer_sk_unknown_customer_id_is_null_  [RUN]
+04:35:26  94 of 151 PASS relationships_orders_order_id__order_id__ref_orders_events_ ..... [PASS in 0.16s]
+04:35:26  98 of 151 START test dbt_utils_expression_is_true_dim_customers_valid_from_1900_01_01_00_00_00_00_timestamptz_and_valid_to_is_null_and_is_current  [RUN]
+04:35:26  95 of 151 PASS relationships_payments_order_id__order_id__ref_orders_ .......... [PASS in 0.17s]
+04:35:26  99 of 151 START test dbt_utils_expression_is_true_dim_customers_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null  [RUN]
+04:35:26  96 of 151 PASS unique_orders_order_id .......................................... [PASS in 0.16s]
+04:35:26  100 of 151 START test dbt_utils_mutually_exclusive_ranges_dim_customers_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [RUN]
+04:35:26  97 of 151 PASS dbt_utils_expression_is_true_dim_customers__customer_sk_unknown_customer_id_is_null_  [PASS in 0.17s]
+04:35:26  101 of 151 START test not_null_dim_customers_customer_sk ....................... [RUN]
+04:35:26  99 of 151 PASS dbt_utils_expression_is_true_dim_customers_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null  [PASS in 0.12s]
+04:35:26  102 of 151 START test unique_dim_customers_customer_sk ......................... [RUN]
+04:35:26  98 of 151 PASS dbt_utils_expression_is_true_dim_customers_valid_from_1900_01_01_00_00_00_00_timestamptz_and_valid_to_is_null_and_is_current  [PASS in 0.16s]
+04:35:27  100 of 151 PASS dbt_utils_mutually_exclusive_ranges_dim_customers_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [PASS in 0.13s]
+04:35:27  101 of 151 PASS not_null_dim_customers_customer_sk ............................. [PASS in 0.12s]
+04:35:27  102 of 151 PASS unique_dim_customers_customer_sk ............................... [PASS in 0.11s]
+04:35:27  103 of 151 START sql table model marts.fct_orders .............................. [RUN]
+04:35:27  103 of 151 OK created sql table model marts.fct_orders ......................... [INSERT 0 3055 in 0.15s]
+04:35:27  104 of 151 START test accepted_values_fct_orders_status__placed__shipped__completed__return_pending__returned  [RUN]
+04:35:27  105 of 151 START test assert_customer_sk_matches_order_customer ................ [RUN]
+04:35:27  106 of 151 START test assert_order_status_history_matches_orders ............... [RUN]
+04:35:27  107 of 151 START test dbt_utils_cardinality_equality_fct_orders_order_id__order_id__ref_orders_  [RUN]
+04:35:27  104 of 151 PASS accepted_values_fct_orders_status__placed__shipped__completed__return_pending__returned  [PASS in 0.13s]
+04:35:27  108 of 151 START test dbt_utils_expression_is_true_fct_orders_customer_id_is_not_null_and_created_at_is_not_null_and_order_date_is_not_null_and_is_deleted_is_not_null_and_is_test_customer_is_not_null_and_is_revenue_eligible_is_not_null_and_payment_count_is_not_null_and_paid_amount_usd_is_not_null_  [RUN]
+04:35:27  105 of 151 PASS assert_customer_sk_matches_order_customer ...................... [PASS in 0.14s]
+04:35:27  107 of 151 PASS dbt_utils_cardinality_equality_fct_orders_order_id__order_id__ref_orders_  [PASS in 0.14s]
+04:35:27  106 of 151 PASS assert_order_status_history_matches_orders ..................... [PASS in 0.16s]
+04:35:27  109 of 151 START test dbt_utils_expression_is_true_fct_orders_is_revenue_eligible_not_is_deleted_and_status_returned_and_not_coalesce_is_test_customer_false_  [RUN]
+04:35:27  110 of 151 START test dbt_utils_expression_is_true_fct_orders_order_date_created_at_at_time_zone_UTC_date  [RUN]
+04:35:27  111 of 151 START test dbt_utils_expression_is_true_fct_orders_payment_count_0_and_payment_count_0_or_paid_amount_usd_0_  [RUN]
+04:35:27  108 of 151 PASS dbt_utils_expression_is_true_fct_orders_customer_id_is_not_null_and_created_at_is_not_null_and_order_date_is_not_null_and_is_deleted_is_not_null_and_is_test_customer_is_not_null_and_is_revenue_eligible_is_not_null_and_payment_count_is_not_null_and_paid_amount_usd_is_not_null_  [PASS in 0.16s]
+04:35:27  109 of 151 PASS dbt_utils_expression_is_true_fct_orders_is_revenue_eligible_not_is_deleted_and_status_returned_and_not_coalesce_is_test_customer_false_  [PASS in 0.14s]
+04:35:27  112 of 151 START test not_null_fct_orders_customer_sk .......................... [RUN]
+04:35:27  113 of 151 START test not_null_fct_orders_order_id ............................. [RUN]
+04:35:27  111 of 151 PASS dbt_utils_expression_is_true_fct_orders_payment_count_0_and_payment_count_0_or_paid_amount_usd_0_  [PASS in 0.18s]
+04:35:27  110 of 151 PASS dbt_utils_expression_is_true_fct_orders_order_date_created_at_at_time_zone_UTC_date  [PASS in 0.19s]
+04:35:27  114 of 151 START test not_null_fct_orders_status ............................... [RUN]
+04:35:27  115 of 151 START test relationships_fct_orders_customer_sk__customer_sk__ref_dim_customers_  [RUN]
+04:35:27  113 of 151 PASS not_null_fct_orders_order_id ................................... [PASS in 0.15s]
+04:35:27  112 of 151 PASS not_null_fct_orders_customer_sk ................................ [PASS in 0.15s]
+04:35:27  116 of 151 START test unique_fct_orders_order_id ............................... [RUN]
+04:35:27  114 of 151 PASS not_null_fct_orders_status ..................................... [PASS in 0.13s]
+04:35:27  115 of 151 PASS relationships_fct_orders_customer_sk__customer_sk__ref_dim_customers_  [PASS in 0.14s]
+04:35:27  116 of 151 PASS unique_fct_orders_order_id ..................................... [PASS in 0.08s]
+04:35:27  117 of 151 START sql table model marts.fct_payments ............................ [RUN]
+04:35:27  117 of 151 OK created sql table model marts.fct_payments ....................... [INSERT 0 3633 in 0.15s]
+04:35:27  118 of 151 START test accepted_values_fct_payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [RUN]
+04:35:27  119 of 151 START test accepted_values_fct_payments_status__pending__success__failed  [RUN]
+04:35:27  120 of 151 START test assert_fct_orders_payment_rollup ......................... [RUN]
+04:35:27  121 of 151 START test assert_fulfilled_orders_have_payment ..................... [RUN]
+04:35:28  121 of 151 WARN 66 assert_fulfilled_orders_have_payment ........................ [WARN 66 in 0.16s]
+04:35:28  118 of 151 PASS accepted_values_fct_payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [PASS in 0.17s]
+04:35:28  119 of 151 PASS accepted_values_fct_payments_status__pending__success__failed .. [PASS in 0.17s]
+04:35:28  120 of 151 PASS assert_fct_orders_payment_rollup ............................... [PASS in 0.17s]
+04:35:28  122 of 151 START test dbt_utils_accepted_range_fct_payments_amount_usd__1000__0  [RUN]
+04:35:28  123 of 151 START test dbt_utils_cardinality_equality_fct_payments_payment_id__payment_id__ref_payments_  [RUN]
+04:35:28  124 of 151 START test dbt_utils_expression_is_true_fct_payments_amount_cents_is_not_null_and_amount_usd_is_not_null_and_is_revenue_is_not_null_and_created_at_is_not_null  [RUN]
+04:35:28  125 of 151 START test dbt_utils_expression_is_true_fct_payments_amount_usd_amount_cents_100_0  [RUN]
+04:35:28  124 of 151 PASS dbt_utils_expression_is_true_fct_payments_amount_cents_is_not_null_and_amount_usd_is_not_null_and_is_revenue_is_not_null_and_created_at_is_not_null  [PASS in 0.15s]
+04:35:28  126 of 151 START test dbt_utils_expression_is_true_fct_payments_status_success_and_order_date_is_not_null  [RUN]
+04:35:28  123 of 151 PASS dbt_utils_cardinality_equality_fct_payments_payment_id__payment_id__ref_payments_  [PASS in 0.18s]
+04:35:28  125 of 151 PASS dbt_utils_expression_is_true_fct_payments_amount_usd_amount_cents_100_0  [PASS in 0.16s]
+04:35:28  122 of 151 WARN 1 dbt_utils_accepted_range_fct_payments_amount_usd__1000__0 .... [WARN 1 in 0.19s]
+04:35:28  127 of 151 START test not_null_fct_payments_payment_id ......................... [RUN]
+04:35:28  128 of 151 START test not_null_fct_payments_payment_method ..................... [RUN]
+04:35:28  129 of 151 START test not_null_fct_payments_status ............................. [RUN]
+04:35:28  127 of 151 PASS not_null_fct_payments_payment_id ............................... [PASS in 0.13s]
+04:35:28  126 of 151 PASS dbt_utils_expression_is_true_fct_payments_status_success_and_order_date_is_not_null  [PASS in 0.16s]
+04:35:28  130 of 151 START test relationships_fct_payments_order_id__order_id__ref_fct_orders_  [RUN]
+04:35:28  131 of 151 START test unique_fct_payments_payment_id ........................... [RUN]
+04:35:28  128 of 151 PASS not_null_fct_payments_payment_method ........................... [PASS in 0.14s]
+04:35:28  129 of 151 PASS not_null_fct_payments_status ................................... [PASS in 0.14s]
+04:35:28  131 of 151 PASS unique_fct_payments_payment_id ................................. [PASS in 0.10s]
+04:35:28  130 of 151 PASS relationships_fct_payments_order_id__order_id__ref_fct_orders_ . [PASS in 0.10s]
+04:35:28  132 of 151 START sql table model marts.daily_revenue ........................... [RUN]
+04:35:28  132 of 151 OK created sql table model marts.daily_revenue ...................... [INSERT 0 120 in 0.12s]
+04:35:28  133 of 151 START test accepted_values_daily_revenue_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [RUN]
+04:35:28  134 of 151 START test assert_daily_revenue_matches_fct_payments ................ [RUN]
+04:35:28  135 of 151 START test dbt_utils_accepted_range_daily_revenue_amount_usd__0 ..... [RUN]
+04:35:28  136 of 151 START test dbt_utils_accepted_range_daily_revenue_order_count__1 .... [RUN]
+04:35:28  133 of 151 PASS accepted_values_daily_revenue_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [PASS in 0.13s]
+04:35:28  137 of 151 START test dbt_utils_expression_is_true_daily_revenue_order_date_between_2018_01_01_and_current_date  [RUN]
+04:35:28  135 of 151 PASS dbt_utils_accepted_range_daily_revenue_amount_usd__0 ........... [PASS in 0.15s]
+04:35:28  136 of 151 PASS dbt_utils_accepted_range_daily_revenue_order_count__1 .......... [PASS in 0.15s]
+04:35:28  138 of 151 START test dbt_utils_unique_combination_of_columns_daily_revenue_order_date__payment_method  [RUN]
+04:35:28  134 of 151 PASS assert_daily_revenue_matches_fct_payments ...................... [PASS in 0.17s]
+04:35:28  139 of 151 START test not_null_daily_revenue_amount_usd ........................ [RUN]
+04:35:28  140 of 151 START test not_null_daily_revenue_order_count ....................... [RUN]
+04:35:28  137 of 151 PASS dbt_utils_expression_is_true_daily_revenue_order_date_between_2018_01_01_and_current_date  [PASS in 0.13s]
+04:35:29  141 of 151 START test not_null_daily_revenue_order_date ........................ [RUN]
+04:35:29  138 of 151 PASS dbt_utils_unique_combination_of_columns_daily_revenue_order_date__payment_method  [PASS in 0.13s]
+04:35:29  142 of 151 START test not_null_daily_revenue_payment_method .................... [RUN]
+04:35:29  139 of 151 PASS not_null_daily_revenue_amount_usd .............................. [PASS in 0.14s]
+04:35:29  140 of 151 PASS not_null_daily_revenue_order_count ............................. [PASS in 0.14s]
+04:35:29  141 of 151 PASS not_null_daily_revenue_order_date .............................. [PASS in 0.09s]
+04:35:29  142 of 151 PASS not_null_daily_revenue_payment_method .......................... [PASS in 0.08s]
+04:35:29  143 of 151 START sql table model marts.revenue_reconciliation .................. [RUN]
+04:35:29  143 of 151 OK created sql table model marts.revenue_reconciliation ............. [INSERT 0 31 in 0.13s]
+04:35:29  144 of 151 START test assert_no_clear_pii_in_open_schemas ...................... [RUN]
+04:35:29  145 of 151 START test assert_revenue_reconciles ................................ [RUN]
+04:35:29  146 of 151 START test dbt_utils_expression_is_true_revenue_reconciliation_delta_order_count_our_order_count_finance_order_count_and_delta_amount_usd_our_amount_usd_finance_amount_usd  [RUN]
+04:35:29  147 of 151 START test dbt_utils_expression_is_true_revenue_reconciliation_our_order_count_is_not_null_and_finance_order_count_is_not_null_and_our_amount_usd_is_not_null_and_finance_amount_usd_is_not_null  [RUN]
+04:35:29  145 of 151 WARN 4 assert_revenue_reconciles .................................... [WARN 4 in 0.15s]
+04:35:29  146 of 151 PASS dbt_utils_expression_is_true_revenue_reconciliation_delta_order_count_our_order_count_finance_order_count_and_delta_amount_usd_our_amount_usd_finance_amount_usd  [PASS in 0.15s]
+04:35:29  147 of 151 PASS dbt_utils_expression_is_true_revenue_reconciliation_our_order_count_is_not_null_and_finance_order_count_is_not_null_and_our_amount_usd_is_not_null_and_finance_amount_usd_is_not_null  [PASS in 0.15s]
+04:35:29  148 of 151 START test dbt_utils_unique_combination_of_columns_revenue_reconciliation_order_date__payment_method  [RUN]
+04:35:29  149 of 151 START test not_null_revenue_reconciliation_is_match ................. [RUN]
+04:35:29  150 of 151 START test not_null_revenue_reconciliation_order_date ............... [RUN]
+04:35:29  150 of 151 PASS not_null_revenue_reconciliation_order_date ..................... [PASS in 0.15s]
+04:35:29  148 of 151 PASS dbt_utils_unique_combination_of_columns_revenue_reconciliation_order_date__payment_method  [PASS in 0.15s]
+04:35:29  149 of 151 PASS not_null_revenue_reconciliation_is_match ....................... [PASS in 0.15s]
+04:35:29  151 of 151 START test not_null_revenue_reconciliation_payment_method ........... [RUN]
+04:35:29  144 of 151 PASS assert_no_clear_pii_in_open_schemas ............................ [PASS in 0.41s]
+04:35:29  151 of 151 PASS not_null_revenue_reconciliation_payment_method ................. [PASS in 0.08s]
+04:35:29  
+04:35:29  1 of 1 START hook: jaffle_shop.on-run-end.0 .................................... [RUN]
+04:35:29  1 of 1 OK hook: jaffle_shop.on-run-end.0 ....................................... [OK in 0.02s]
+04:35:29  
+04:35:29  Finished running 4 incremental models, 1 project hook, 1 seed, 1 snapshot, 8 table models, 133 data tests, 4 view models in 0 hours 0 minutes and 9.28 seconds (9.28s).
+04:35:29  
+04:35:29  Completed with 6 warnings:
+04:35:29  
+04:35:29  [WARNING]: in test assert_no_payment_gaps (tests/assert_no_payment_gaps.sql)
+04:35:29  [WARNING]: Got 4 results, configured to warn if >0
+04:35:29  
+04:35:29    compiled code at target/compiled/jaffle_shop/tests/assert_no_payment_gaps.sql
+04:35:29  
+04:35:29    See test failures:
+  ---------------------------------------------------------------
+  select * from "warehouse"."test_audit"."assert_no_payment_gaps"
+  ---------------------------------------------------------------
+04:35:29  
+04:35:29  [WARNING]: in test dbt_utils_expression_is_true_payments_amount_cents_0 (models/core/_core.yml)
+04:35:29  [WARNING]: Got 4 results, configured to warn if >0
+04:35:29  
+04:35:29    compiled code at target/compiled/jaffle_shop/models/core/_core.yml/dbt_utils_expression_is_true_payments_amount_cents_0.sql
+04:35:29  
+04:35:29    See test failures:
+  ---------------------------------------------------------------------------------------------
+  select * from "warehouse"."test_audit"."dbt_utils_expression_is_true_payments_amount_cents_0"
+  ---------------------------------------------------------------------------------------------
+04:35:29  
+04:35:29  [WARNING]: in test relationships_orders_customer_id__customer_id__ref_stg_app__customers_ (models/core/_core.yml)
+04:35:29  [WARNING]: Got 3 results, configured to warn if >0
+04:35:29  
+04:35:29    compiled code at target/compiled/jaffle_shop/models/core/_core.yml/relationships_orders_c8a237cf1710244a03570b74ee748063.sql
+04:35:29  
+04:35:29    See test failures:
+  ----------------------------------------------------------------------------------------------
+  select * from "warehouse"."test_audit"."relationships_orders_c8a237cf1710244a03570b74ee748063"
+  ----------------------------------------------------------------------------------------------
+04:35:29  
+04:35:29  [WARNING]: in test assert_fulfilled_orders_have_payment (tests/data_quality/assert_fulfilled_orders_have_payment.sql)
+04:35:29  [WARNING]: Got 66 results, configured to warn if >0
+04:35:29  
+04:35:29    compiled code at target/compiled/jaffle_shop/tests/data_quality/assert_fulfilled_orders_have_payment.sql
+04:35:29  
+04:35:29    See test failures:
+  -----------------------------------------------------------------------------
+  select * from "warehouse"."test_audit"."assert_fulfilled_orders_have_payment"
+  -----------------------------------------------------------------------------
+04:35:29  
+04:35:29  [WARNING]: in test dbt_utils_accepted_range_fct_payments_amount_usd__1000__0 (models/marts/_marts.yml)
+04:35:29  [WARNING]: Got 1 result, configured to warn if >0
+04:35:29  
+04:35:29    compiled code at target/compiled/jaffle_shop/models/marts/_marts.yml/dbt_utils_accepted_range_fct_payments_amount_usd__1000__0.sql
+04:35:29  
+04:35:29    See test failures:
+  --------------------------------------------------------------------------------------------------
+  select * from "warehouse"."test_audit"."dbt_utils_accepted_range_fct_payments_amount_usd__1000__0"
+  --------------------------------------------------------------------------------------------------
+04:35:29  
+04:35:29  [WARNING]: in test assert_revenue_reconciles (tests/assert_revenue_reconciles.sql)
+04:35:29  [WARNING]: Got 4 results, configured to warn if != 0
+04:35:29  
+04:35:29    compiled code at target/compiled/jaffle_shop/tests/assert_revenue_reconciles.sql
+04:35:29  
+04:35:29    See test failures:
+  ------------------------------------------------------------------
+  select * from "warehouse"."test_audit"."assert_revenue_reconciles"
+  ------------------------------------------------------------------
+04:35:29  
+04:35:29  Done. PASS=146 WARN=6 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=152
+04:35:33  Running with dbt=1.12.8
+04:35:33  Registered adapter: postgres=1.11.0
+04:35:33  Unable to do partial parsing because config vars, config profile, or config target have changed
+04:35:38  Found 16 models, 141 data tests, 1 seed, 1 operation, 1 snapshot, 3 sources, 605 macros, 17 unit tests
+04:35:38  
+04:35:38  Concurrency: 4 threads (target='shadow')
+04:35:38  
+04:35:39  1 of 151 START sql view model staging_shadow.stg_app__customers ................ [RUN]
+04:35:39  2 of 151 START sql view model staging_shadow.stg_cdc__orders ................... [RUN]
+04:35:39  3 of 151 START sql view model staging_shadow.stg_cdc__payments ................. [RUN]
+04:35:39  4 of 151 START seed file seeds_shadow.finance_daily_revenue .................... [RUN]
+04:35:39  4 of 151 OK loaded seed file seeds_shadow.finance_daily_revenue ................ [CREATE 31 in 0.31s]
+04:35:39  3 of 151 OK created sql view model staging_shadow.stg_cdc__payments ............ [CREATE VIEW in 0.38s]
+04:35:39  5 of 151 START test accepted_values_stg_cdc__payments_gateway__adyen__stripe ... [RUN]
+04:35:39  6 of 151 START test accepted_values_stg_cdc__payments_op__r__c__u__d ........... [RUN]
+04:35:39  2 of 151 OK created sql view model staging_shadow.stg_cdc__orders .............. [CREATE VIEW in 0.41s]
+04:35:39  1 of 151 OK created sql view model staging_shadow.stg_app__customers ........... [CREATE VIEW in 0.43s]
+04:35:39  7 of 151 START test accepted_values_stg_cdc__payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [RUN]
+04:35:39  8 of 151 START test accepted_values_stg_cdc__payments_status__pending__success__failed  [RUN]
+04:35:39  6 of 151 PASS accepted_values_stg_cdc__payments_op__r__c__u__d ................. [PASS in 0.33s]
+04:35:39  5 of 151 PASS accepted_values_stg_cdc__payments_gateway__adyen__stripe ......... [PASS in 0.34s]
+04:35:39  9 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_ingested_at_source_ts  [RUN]
+04:35:39  10 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_is_delete_op_d_  [RUN]
+04:35:39  7 of 151 PASS accepted_values_stg_cdc__payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [PASS in 0.30s]
+04:35:39  11 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [RUN]
+04:35:39  8 of 151 PASS accepted_values_stg_cdc__payments_status__pending__success__failed  [PASS in 0.28s]
+04:35:39  12 of 151 START test dbt_utils_expression_is_true_stg_cdc__payments_source_ts_is_not_null_and_ingested_at_is_not_null  [RUN]
+04:35:39  9 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_ingested_at_source_ts  [PASS in 0.17s]
+04:35:39  10 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_is_delete_op_d_ .. [PASS in 0.17s]
+04:35:39  11 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [PASS in 0.14s]
+04:35:39  13 of 151 START test not_null_stg_cdc__payments_event_id ....................... [RUN]
+04:35:39  14 of 151 START test not_null_stg_cdc__payments_kafka_offset ................... [RUN]
+04:35:39  15 of 151 START test not_null_stg_cdc__payments_lsn ............................ [RUN]
+04:35:40  12 of 151 PASS dbt_utils_expression_is_true_stg_cdc__payments_source_ts_is_not_null_and_ingested_at_is_not_null  [PASS in 0.16s]
+04:35:40  16 of 151 START test not_null_stg_cdc__payments_payment_id ..................... [RUN]
+04:35:40  13 of 151 PASS not_null_stg_cdc__payments_event_id ............................. [PASS in 0.18s]
+04:35:40  14 of 151 PASS not_null_stg_cdc__payments_kafka_offset ......................... [PASS in 0.18s]
+04:35:40  15 of 151 PASS not_null_stg_cdc__payments_lsn .................................. [PASS in 0.18s]
+04:35:40  17 of 151 START test accepted_values_stg_cdc__orders_op__r__c__u__d ............ [RUN]
+04:35:40  18 of 151 START test accepted_values_stg_cdc__orders_status__placed__shipped__completed__return_pending__returned  [RUN]
+04:35:40  19 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_customer_id_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [RUN]
+04:35:40  16 of 151 PASS not_null_stg_cdc__payments_payment_id ........................... [PASS in 0.18s]
+04:35:40  20 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_ingested_at_source_ts  [RUN]
+04:35:40  17 of 151 PASS accepted_values_stg_cdc__orders_op__r__c__u__d .................. [PASS in 0.17s]
+04:35:40  18 of 151 PASS accepted_values_stg_cdc__orders_status__placed__shipped__completed__return_pending__returned  [PASS in 0.17s]
+04:35:40  21 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_is_delete_op_d_  [RUN]
+04:35:40  22 of 151 START test dbt_utils_expression_is_true_stg_cdc__orders_source_ts_is_not_null_and_ingested_at_is_not_null  [RUN]
+04:35:40  19 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_customer_id_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [PASS in 0.17s]
+04:35:40  23 of 151 START test not_null_stg_cdc__orders_event_id ......................... [RUN]
+04:35:40  20 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_ingested_at_source_ts  [PASS in 0.13s]
+04:35:40  24 of 151 START test not_null_stg_cdc__orders_kafka_offset ..................... [RUN]
+04:35:40  21 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_is_delete_op_d_ .... [PASS in 0.12s]
+04:35:40  25 of 151 START test not_null_stg_cdc__orders_lsn .............................. [RUN]
+04:35:40  23 of 151 PASS not_null_stg_cdc__orders_event_id ............................... [PASS in 0.11s]
+04:35:40  22 of 151 PASS dbt_utils_expression_is_true_stg_cdc__orders_source_ts_is_not_null_and_ingested_at_is_not_null  [PASS in 0.14s]
+04:35:40  26 of 151 START test not_null_stg_cdc__orders_order_id ......................... [RUN]
+04:35:40  27 of 151 START test dbt_utils_expression_is_true_stg_app__customers_email___space_space_space_  [RUN]
+04:35:40  24 of 151 PASS not_null_stg_cdc__orders_kafka_offset ........................... [PASS in 0.12s]
+04:35:40  28 of 151 START test dbt_utils_expression_is_true_stg_app__customers_first_name_is_not_null_and_last_name_is_not_null_and_phone_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [RUN]
+04:35:40  27 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_email___space_space_space_  [PASS in 0.07s]
+04:35:40  29 of 151 START test dbt_utils_expression_is_true_stg_app__customers_last_name___space_  [RUN]
+04:35:40  25 of 151 PASS not_null_stg_cdc__orders_lsn .................................... [PASS in 0.11s]
+04:35:40  30 of 151 START test dbt_utils_expression_is_true_stg_app__customers_updated_at_created_at  [RUN]
+04:35:40  26 of 151 PASS not_null_stg_cdc__orders_order_id ............................... [PASS in 0.12s]
+04:35:40  28 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_first_name_is_not_null_and_last_name_is_not_null_and_phone_is_not_null_and_created_at_is_not_null_and_updated_at_is_not_null  [PASS in 0.07s]
+04:35:40  31 of 151 START test not_null_stg_app__customers_customer_id ................... [RUN]
+04:35:40  32 of 151 START test not_null_stg_app__customers_email ......................... [RUN]
+04:35:40  29 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_last_name___space_  [PASS in 0.08s]
+04:35:40  33 of 151 START test not_null_stg_app__customers_is_test ....................... [RUN]
+04:35:40  30 of 151 PASS dbt_utils_expression_is_true_stg_app__customers_updated_at_created_at  [PASS in 0.10s]
+04:35:40  31 of 151 PASS not_null_stg_app__customers_customer_id ......................... [PASS in 0.09s]
+04:35:40  34 of 151 START test unique_stg_app__customers_customer_id ..................... [RUN]
+04:35:40  32 of 151 PASS not_null_stg_app__customers_email ............................... [PASS in 0.09s]
+04:35:40  35 of 151 START test unique_stg_app__customers_email ........................... [RUN]
+04:35:40  36 of 151 START sql incremental model core_shadow.payments_events .............. [RUN]
+04:35:40  33 of 151 PASS not_null_stg_app__customers_is_test ............................. [PASS in 0.12s]
+04:35:40  37 of 151 START sql incremental model core_shadow.orders_events ................ [RUN]
+04:35:40  34 of 151 PASS unique_stg_app__customers_customer_id ........................... [PASS in 0.11s]
+04:35:40  35 of 151 PASS unique_stg_app__customers_email ................................. [PASS in 0.10s]
+04:35:40  38 of 151 START snapshot snapshots_shadow.snap_customers ....................... [RUN]
+04:35:41  38 of 151 OK snapshotted snapshots_shadow.snap_customers ....................... [SELECT 500 in 0.20s]
+04:35:41  36 of 151 OK created sql incremental model core_shadow.payments_events ......... [SELECT 6927 in 0.32s]
+04:35:41  37 of 151 OK created sql incremental model core_shadow.orders_events ........... [SELECT 9348 in 0.24s]
+04:35:41  39 of 151 START sql table model core_shadow.customers_history .................. [RUN]
+04:35:41  40 of 151 START sql table model pii_shadow.customers_pii ....................... [RUN]
+04:35:41  41 of 151 START test assert_payment_status_no_regression ....................... [RUN]
+04:35:41  42 of 151 START test dbt_utils_expression_is_true_payments_events_payment_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [RUN]
+04:35:41  41 of 151 PASS assert_payment_status_no_regression ............................. [PASS in 0.15s]
+04:35:41  42 of 151 PASS dbt_utils_expression_is_true_payments_events_payment_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [PASS in 0.15s]
+04:35:41  43 of 151 START test dbt_utils_unique_combination_of_columns_payments_events_payment_id__lsn  [RUN]
+04:35:41  44 of 151 START test not_null_payments_events_event_id ......................... [RUN]
+04:35:41  39 of 151 OK created sql table model core_shadow.customers_history ............. [SELECT 500 in 0.26s]
+04:35:41  40 of 151 OK created sql table model pii_shadow.customers_pii .................. [SELECT 500 in 0.26s]
+04:35:41  45 of 151 START test unique_payments_events_event_id ........................... [RUN]
+04:35:41  46 of 151 START test assert_cdc_immutable_attributes ........................... [RUN]
+04:35:41  43 of 151 PASS dbt_utils_unique_combination_of_columns_payments_events_payment_id__lsn  [PASS in 0.14s]
+04:35:41  44 of 151 PASS not_null_payments_events_event_id ............................... [PASS in 0.13s]
+04:35:41  47 of 151 START test assert_no_payment_gaps .................................... [RUN]
+04:35:41  48 of 151 START test dbt_utils_expression_is_true_orders_events_order_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [RUN]
+04:35:41  45 of 151 PASS unique_payments_events_event_id ................................. [PASS in 0.12s]
+04:35:41  49 of 151 START test dbt_utils_unique_combination_of_columns_orders_events_order_id__lsn  [RUN]
+04:35:41  47 of 151 WARN 4 assert_no_payment_gaps ........................................ [WARN 4 in 0.09s]
+04:35:41  46 of 151 PASS assert_cdc_immutable_attributes ................................. [PASS in 0.13s]
+04:35:41  50 of 151 START test not_null_orders_events_event_id ........................... [RUN]
+04:35:41  51 of 151 START test unique_orders_events_event_id ............................. [RUN]
+04:35:41  48 of 151 PASS dbt_utils_expression_is_true_orders_events_order_id_is_not_null_and_lsn_is_not_null_and_kafka_offset_is_not_null_and_ingested_at_is_not_null_and_is_delete_op_d_  [PASS in 0.11s]
+04:35:41  52 of 151 START test dbt_utils_expression_is_true_customers_history_display_name_space_space_  [RUN]
+04:35:41  49 of 151 PASS dbt_utils_unique_combination_of_columns_orders_events_order_id__lsn  [PASS in 0.13s]
+04:35:41  53 of 151 START test dbt_utils_expression_is_true_customers_history_email_hash_0_9a_f_64_and_phone_hash_is_null_or_phone_hash_0_9a_f_64_  [RUN]
+04:35:41  50 of 151 PASS not_null_orders_events_event_id ................................. [PASS in 0.14s]
+04:35:41  51 of 151 PASS unique_orders_events_event_id ................................... [PASS in 0.14s]
+04:35:41  52 of 151 PASS dbt_utils_expression_is_true_customers_history_display_name_space_space_  [PASS in 0.12s]
+04:35:41  54 of 151 START test dbt_utils_expression_is_true_customers_history_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null_and_email_hash_is_not_null_and_email_domain_is_not_null  [RUN]
+04:35:41  55 of 151 START test dbt_utils_mutually_exclusive_ranges_customers_history_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [RUN]
+04:35:41  56 of 151 START test dbt_utils_unique_combination_of_columns_customers_history_customer_id__valid_from  [RUN]
+04:35:41  54 of 151 PASS dbt_utils_expression_is_true_customers_history_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null_and_email_hash_is_not_null_and_email_domain_is_not_null  [PASS in 0.12s]
+04:35:41  53 of 151 PASS dbt_utils_expression_is_true_customers_history_email_hash_0_9a_f_64_and_phone_hash_is_null_or_phone_hash_0_9a_f_64_  [PASS in 0.16s]
+04:35:41  57 of 151 START test not_null_customers_history_customer_id .................... [RUN]
+04:35:41  58 of 151 START test not_null_customers_pii_customer_id ........................ [RUN]
+04:35:41  56 of 151 PASS dbt_utils_unique_combination_of_columns_customers_history_customer_id__valid_from  [PASS in 0.13s]
+04:35:41  55 of 151 PASS dbt_utils_mutually_exclusive_ranges_customers_history_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [PASS in 0.14s]
+04:35:41  59 of 151 START test unique_customers_pii_customer_id .......................... [RUN]
+04:35:41  60 of 151 START sql incremental model core_shadow.payments ..................... [RUN]
+04:35:41  58 of 151 PASS not_null_customers_pii_customer_id .............................. [PASS in 0.08s]
+04:35:41  61 of 151 START sql table model core_shadow.order_status_history ............... [RUN]
+04:35:41  59 of 151 PASS unique_customers_pii_customer_id ................................ [PASS in 0.07s]
+04:35:41  62 of 151 START sql incremental model core_shadow.orders ....................... [RUN]
+04:35:41  57 of 151 PASS not_null_customers_history_customer_id .......................... [PASS in 0.14s]
+04:35:42  63 of 151 START sql view model core_shadow.customers_current ................... [RUN]
+04:35:42  60 of 151 OK created sql incremental model core_shadow.payments ................ [SELECT 3633 in 0.23s]
+04:35:42  64 of 151 START sql table model marts_shadow.dim_customers ..................... [RUN]
+04:35:42  61 of 151 OK created sql table model core_shadow.order_status_history .......... [SELECT 9335 in 0.27s]
+04:35:42  62 of 151 OK created sql incremental model core_shadow.orders .................. [SELECT 3055 in 0.25s]
+04:35:42  65 of 151 START test dbt_utils_expression_is_true_payments__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [RUN]
+04:35:42  66 of 151 START test dbt_utils_expression_is_true_payments_amount_cents_0 ...... [RUN]
+04:35:42  63 of 151 OK created sql view model core_shadow.customers_current .............. [CREATE VIEW in 0.29s]
+04:35:42  67 of 151 START test dbt_utils_expression_is_true_payments_created_at_current_timestamp  [RUN]
+04:35:42  65 of 151 PASS dbt_utils_expression_is_true_payments__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [PASS in 0.17s]
+04:35:42  66 of 151 WARN 4 dbt_utils_expression_is_true_payments_amount_cents_0 .......... [WARN 4 in 0.17s]
+04:35:42  68 of 151 START test dbt_utils_expression_is_true_payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_status_in_pending_success_failed_  [RUN]
+04:35:42  67 of 151 PASS dbt_utils_expression_is_true_payments_created_at_current_timestamp  [PASS in 0.15s]
+04:35:42  69 of 151 START test dbt_utils_expression_is_true_payments_updated_at_created_at  [RUN]
+04:35:42  70 of 151 START test not_null_payments_payment_id .............................. [RUN]
+04:35:42  64 of 151 OK created sql table model marts_shadow.dim_customers ................ [INSERT 0 501 in 0.38s]
+04:35:42  71 of 151 START test relationships_payments_events_payment_id__payment_id__ref_payments_  [RUN]
+04:35:42  68 of 151 PASS dbt_utils_expression_is_true_payments_order_id_is_not_null_and_amount_cents_is_not_null_and_payment_method_is_not_null_and_status_in_pending_success_failed_  [PASS in 0.19s]
+04:35:42  69 of 151 PASS dbt_utils_expression_is_true_payments_updated_at_created_at ..... [PASS in 0.17s]
+04:35:42  72 of 151 START test relationships_payments_payment_id__payment_id__ref_payments_events_  [RUN]
+04:35:42  73 of 151 START test unique_payments_payment_id ................................ [RUN]
+04:35:42  70 of 151 PASS not_null_payments_payment_id .................................... [PASS in 0.19s]
+04:35:42  74 of 151 START test accepted_values_order_status_history_status__placed__shipped__completed__return_pending__returned  [RUN]
+04:35:42  71 of 151 PASS relationships_payments_events_payment_id__payment_id__ref_payments_  [PASS in 0.18s]
+04:35:42  75 of 151 START test assert_one_current_version ................................ [RUN]
+04:35:42  72 of 151 PASS relationships_payments_payment_id__payment_id__ref_payments_events_  [PASS in 0.13s]
+04:35:42  73 of 151 PASS unique_payments_payment_id ...................................... [PASS in 0.12s]
+04:35:42  76 of 151 START test assert_order_status_transitions_valid ..................... [RUN]
+04:35:42  77 of 151 START test dbt_utils_expression_is_true_order_status_history_valid_to_valid_from  [RUN]
+04:35:42  74 of 151 PASS accepted_values_order_status_history_status__placed__shipped__completed__return_pending__returned  [PASS in 0.11s]
+04:35:42  78 of 151 START test dbt_utils_mutually_exclusive_ranges_order_status_history_not_allowed__valid_from__order_id__coalesce_valid_to_9999_12_31_timestamptz_  [RUN]
+04:35:42  75 of 151 PASS assert_one_current_version ...................................... [PASS in 0.12s]
+04:35:42  79 of 151 START test dbt_utils_unique_combination_of_columns_order_status_history_order_id___lsn  [RUN]
+04:35:42  76 of 151 PASS assert_order_status_transitions_valid ........................... [PASS in 0.12s]
+04:35:42  77 of 151 PASS dbt_utils_expression_is_true_order_status_history_valid_to_valid_from  [PASS in 0.12s]
+04:35:42  80 of 151 START test not_null_order_status_history_order_id .................... [RUN]
+04:35:42  81 of 151 START test not_null_order_status_history_status ...................... [RUN]
+04:35:42  78 of 151 PASS dbt_utils_mutually_exclusive_ranges_order_status_history_not_allowed__valid_from__order_id__coalesce_valid_to_9999_12_31_timestamptz_  [PASS in 0.14s]
+04:35:43  82 of 151 START test not_null_order_status_history_valid_from .................. [RUN]
+04:35:43  79 of 151 PASS dbt_utils_unique_combination_of_columns_order_status_history_order_id___lsn  [PASS in 0.13s]
+04:35:43  83 of 151 START test assert_current_state_matches_events ....................... [RUN]
+04:35:43  80 of 151 PASS not_null_order_status_history_order_id .......................... [PASS in 0.11s]
+04:35:43  84 of 151 START test dbt_utils_expression_is_true_orders__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [RUN]
+04:35:43  81 of 151 PASS not_null_order_status_history_status ............................ [PASS in 0.11s]
+04:35:43  85 of 151 START test dbt_utils_expression_is_true_orders_created_at_current_timestamp  [RUN]
+04:35:43  82 of 151 PASS not_null_order_status_history_valid_from ........................ [PASS in 0.12s]
+04:35:43  86 of 151 START test dbt_utils_expression_is_true_orders_created_at_is_not_null_and_status_in_placed_shipped_completed_return_pending_returned_  [RUN]
+04:35:43  83 of 151 PASS assert_current_state_matches_events ............................. [PASS in 0.12s]
+04:35:43  87 of 151 START test dbt_utils_expression_is_true_orders_updated_at_created_at . [RUN]
+04:35:43  84 of 151 PASS dbt_utils_expression_is_true_orders__deleted_at_is_not_null_is_deleted_and__values_lsn__lsn_and__last_event_id_is_not_null_and__last_ingested_at_is_not_null  [PASS in 0.13s]
+04:35:43  88 of 151 START test not_null_orders_order_id .................................. [RUN]
+04:35:43  85 of 151 PASS dbt_utils_expression_is_true_orders_created_at_current_timestamp  [PASS in 0.13s]
+04:35:43  89 of 151 START test relationships_orders_customer_id__customer_id__ref_stg_app__customers_  [RUN]
+04:35:43  86 of 151 PASS dbt_utils_expression_is_true_orders_created_at_is_not_null_and_status_in_placed_shipped_completed_return_pending_returned_  [PASS in 0.13s]
+04:35:43  87 of 151 PASS dbt_utils_expression_is_true_orders_updated_at_created_at ....... [PASS in 0.11s]
+04:35:43  90 of 151 START test relationships_orders_events_order_id__order_id__ref_orders_  [RUN]
+04:35:43  91 of 151 START test relationships_orders_order_id__order_id__ref_orders_events_  [RUN]
+04:35:43  88 of 151 PASS not_null_orders_order_id ........................................ [PASS in 0.14s]
+04:35:43  92 of 151 START test relationships_payments_order_id__order_id__ref_orders_ .... [RUN]
+04:35:43  89 of 151 WARN 3 relationships_orders_customer_id__customer_id__ref_stg_app__customers_  [WARN 3 in 0.13s]
+04:35:43  93 of 151 START test unique_orders_order_id .................................... [RUN]
+04:35:43  90 of 151 PASS relationships_orders_events_order_id__order_id__ref_orders_ ..... [PASS in 0.12s]
+04:35:43  94 of 151 START test dbt_utils_cardinality_equality_customers_current_customer_id__customer_id__ref_stg_app__customers_  [RUN]
+04:35:43  91 of 151 PASS relationships_orders_order_id__order_id__ref_orders_events_ ..... [PASS in 0.14s]
+04:35:43  95 of 151 START test not_null_customers_current_customer_id .................... [RUN]
+04:35:43  92 of 151 PASS relationships_payments_order_id__order_id__ref_orders_ .......... [PASS in 0.14s]
+04:35:43  96 of 151 START test unique_customers_current_customer_id ...................... [RUN]
+04:35:43  93 of 151 PASS unique_orders_order_id .......................................... [PASS in 0.12s]
+04:35:43  97 of 151 START test dbt_utils_expression_is_true_dim_customers__customer_sk_unknown_customer_id_is_null_  [RUN]
+04:35:43  94 of 151 PASS dbt_utils_cardinality_equality_customers_current_customer_id__customer_id__ref_stg_app__customers_  [PASS in 0.13s]
+04:35:43  95 of 151 PASS not_null_customers_current_customer_id .......................... [PASS in 0.11s]
+04:35:43  98 of 151 START test dbt_utils_expression_is_true_dim_customers_valid_from_1900_01_01_00_00_00_00_timestamptz_and_valid_to_is_null_and_is_current  [RUN]
+04:35:43  99 of 151 START test dbt_utils_expression_is_true_dim_customers_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null  [RUN]
+04:35:43  96 of 151 PASS unique_customers_current_customer_id ............................ [PASS in 0.11s]
+04:35:43  100 of 151 START test dbt_utils_mutually_exclusive_ranges_dim_customers_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [RUN]
+04:35:43  97 of 151 PASS dbt_utils_expression_is_true_dim_customers__customer_sk_unknown_customer_id_is_null_  [PASS in 0.13s]
+04:35:43  101 of 151 START test not_null_dim_customers_customer_sk ....................... [RUN]
+04:35:43  98 of 151 PASS dbt_utils_expression_is_true_dim_customers_valid_from_1900_01_01_00_00_00_00_timestamptz_and_valid_to_is_null_and_is_current  [PASS in 0.14s]
+04:35:43  102 of 151 START test unique_dim_customers_customer_sk ......................... [RUN]
+04:35:43  99 of 151 PASS dbt_utils_expression_is_true_dim_customers_valid_from_is_not_null_and_is_current_is_not_null_and_is_test_is_not_null  [PASS in 0.16s]
+04:35:43  100 of 151 PASS dbt_utils_mutually_exclusive_ranges_dim_customers_not_allowed__valid_from__customer_id__coalesce_valid_to_9999_12_31_timestamptz_  [PASS in 0.16s]
+04:35:43  101 of 151 PASS not_null_dim_customers_customer_sk ............................. [PASS in 0.13s]
+04:35:43  102 of 151 PASS unique_dim_customers_customer_sk ............................... [PASS in 0.08s]
+04:35:43  103 of 151 START sql table model marts_shadow.fct_orders ....................... [RUN]
+04:35:43  103 of 151 OK created sql table model marts_shadow.fct_orders .................. [INSERT 0 3055 in 0.14s]
+04:35:43  104 of 151 START test accepted_values_fct_orders_status__placed__shipped__completed__return_pending__returned  [RUN]
+04:35:43  105 of 151 START test assert_customer_sk_matches_order_customer ................ [RUN]
+04:35:43  106 of 151 START test assert_order_status_history_matches_orders ............... [RUN]
+04:35:43  107 of 151 START test dbt_utils_cardinality_equality_fct_orders_order_id__order_id__ref_orders_  [RUN]
+04:35:44  107 of 151 PASS dbt_utils_cardinality_equality_fct_orders_order_id__order_id__ref_orders_  [PASS in 0.13s]
+04:35:44  104 of 151 PASS accepted_values_fct_orders_status__placed__shipped__completed__return_pending__returned  [PASS in 0.13s]
+04:35:44  106 of 151 PASS assert_order_status_history_matches_orders ..................... [PASS in 0.13s]
+04:35:44  105 of 151 PASS assert_customer_sk_matches_order_customer ...................... [PASS in 0.14s]
+04:35:44  108 of 151 START test dbt_utils_expression_is_true_fct_orders_customer_id_is_not_null_and_created_at_is_not_null_and_order_date_is_not_null_and_is_deleted_is_not_null_and_is_test_customer_is_not_null_and_is_revenue_eligible_is_not_null_and_payment_count_is_not_null_and_paid_amount_usd_is_not_null_  [RUN]
+04:35:44  109 of 151 START test dbt_utils_expression_is_true_fct_orders_is_revenue_eligible_not_is_deleted_and_status_returned_and_not_coalesce_is_test_customer_false_  [RUN]
+04:35:44  110 of 151 START test dbt_utils_expression_is_true_fct_orders_order_date_created_at_at_time_zone_UTC_date  [RUN]
+04:35:44  111 of 151 START test dbt_utils_expression_is_true_fct_orders_payment_count_0_and_payment_count_0_or_paid_amount_usd_0_  [RUN]
+04:35:44  109 of 151 PASS dbt_utils_expression_is_true_fct_orders_is_revenue_eligible_not_is_deleted_and_status_returned_and_not_coalesce_is_test_customer_false_  [PASS in 0.13s]
+04:35:44  108 of 151 PASS dbt_utils_expression_is_true_fct_orders_customer_id_is_not_null_and_created_at_is_not_null_and_order_date_is_not_null_and_is_deleted_is_not_null_and_is_test_customer_is_not_null_and_is_revenue_eligible_is_not_null_and_payment_count_is_not_null_and_paid_amount_usd_is_not_null_  [PASS in 0.13s]
+04:35:44  110 of 151 PASS dbt_utils_expression_is_true_fct_orders_order_date_created_at_at_time_zone_UTC_date  [PASS in 0.13s]
+04:35:44  112 of 151 START test not_null_fct_orders_customer_sk .......................... [RUN]
+04:35:44  113 of 151 START test not_null_fct_orders_order_id ............................. [RUN]
+04:35:44  114 of 151 START test not_null_fct_orders_status ............................... [RUN]
+04:35:44  111 of 151 PASS dbt_utils_expression_is_true_fct_orders_payment_count_0_and_payment_count_0_or_paid_amount_usd_0_  [PASS in 0.12s]
+04:35:44  115 of 151 START test relationships_fct_orders_customer_sk__customer_sk__ref_dim_customers_  [RUN]
+04:35:44  113 of 151 PASS not_null_fct_orders_order_id ................................... [PASS in 0.13s]
+04:35:44  112 of 151 PASS not_null_fct_orders_customer_sk ................................ [PASS in 0.13s]
+04:35:44  114 of 151 PASS not_null_fct_orders_status ..................................... [PASS in 0.13s]
+04:35:44  116 of 151 START test unique_fct_orders_order_id ............................... [RUN]
+04:35:44  115 of 151 PASS relationships_fct_orders_customer_sk__customer_sk__ref_dim_customers_  [PASS in 0.11s]
+04:35:44  116 of 151 PASS unique_fct_orders_order_id ..................................... [PASS in 0.06s]
+04:35:44  117 of 151 START sql table model marts_shadow.fct_payments ..................... [RUN]
+04:35:44  117 of 151 OK created sql table model marts_shadow.fct_payments ................ [INSERT 0 3633 in 0.13s]
+04:35:44  118 of 151 START test accepted_values_fct_payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [RUN]
+04:35:44  119 of 151 START test accepted_values_fct_payments_status__pending__success__failed  [RUN]
+04:35:44  120 of 151 START test assert_fct_orders_payment_rollup ......................... [RUN]
+04:35:44  121 of 151 START test assert_fulfilled_orders_have_payment ..................... [RUN]
+04:35:44  119 of 151 PASS accepted_values_fct_payments_status__pending__success__failed .. [PASS in 0.12s]
+04:35:44  121 of 151 WARN 66 assert_fulfilled_orders_have_payment ........................ [WARN 66 in 0.12s]
+04:35:44  122 of 151 START test dbt_utils_accepted_range_fct_payments_amount_usd__1000__0  [RUN]
+04:35:44  120 of 151 PASS assert_fct_orders_payment_rollup ............................... [PASS in 0.13s]
+04:35:44  123 of 151 START test dbt_utils_cardinality_equality_fct_payments_payment_id__payment_id__ref_payments_  [RUN]
+04:35:44  124 of 151 START test dbt_utils_expression_is_true_fct_payments_amount_cents_is_not_null_and_amount_usd_is_not_null_and_is_revenue_is_not_null_and_created_at_is_not_null  [RUN]
+04:35:44  118 of 151 PASS accepted_values_fct_payments_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [PASS in 0.15s]
+04:35:44  125 of 151 START test dbt_utils_expression_is_true_fct_payments_amount_usd_amount_cents_100_0  [RUN]
+04:35:44  122 of 151 WARN 1 dbt_utils_accepted_range_fct_payments_amount_usd__1000__0 .... [WARN 1 in 0.13s]
+04:35:44  124 of 151 PASS dbt_utils_expression_is_true_fct_payments_amount_cents_is_not_null_and_amount_usd_is_not_null_and_is_revenue_is_not_null_and_created_at_is_not_null  [PASS in 0.12s]
+04:35:44  123 of 151 PASS dbt_utils_cardinality_equality_fct_payments_payment_id__payment_id__ref_payments_  [PASS in 0.12s]
+04:35:44  126 of 151 START test dbt_utils_expression_is_true_fct_payments_status_success_and_order_date_is_not_null  [RUN]
+04:35:44  127 of 151 START test not_null_fct_payments_payment_id ......................... [RUN]
+04:35:44  128 of 151 START test not_null_fct_payments_payment_method ..................... [RUN]
+04:35:44  125 of 151 PASS dbt_utils_expression_is_true_fct_payments_amount_usd_amount_cents_100_0  [PASS in 0.11s]
+04:35:44  129 of 151 START test not_null_fct_payments_status ............................. [RUN]
+04:35:45  126 of 151 PASS dbt_utils_expression_is_true_fct_payments_status_success_and_order_date_is_not_null  [PASS in 0.13s]
+04:35:45  127 of 151 PASS not_null_fct_payments_payment_id ............................... [PASS in 0.12s]
+04:35:45  128 of 151 PASS not_null_fct_payments_payment_method ........................... [PASS in 0.11s]
+04:35:45  130 of 151 START test relationships_fct_payments_order_id__order_id__ref_fct_orders_  [RUN]
+04:35:45  131 of 151 START test unique_fct_payments_payment_id ........................... [RUN]
+04:35:45  129 of 151 PASS not_null_fct_payments_status ................................... [PASS in 0.11s]
+04:35:45  130 of 151 PASS relationships_fct_payments_order_id__order_id__ref_fct_orders_ . [PASS in 0.09s]
+04:35:45  131 of 151 PASS unique_fct_payments_payment_id ................................. [PASS in 0.09s]
+04:35:45  132 of 151 START sql table model marts_shadow.daily_revenue .................... [RUN]
+04:35:45  132 of 151 OK created sql table model marts_shadow.daily_revenue ............... [INSERT 0 120 in 0.12s]
+04:35:45  133 of 151 START test accepted_values_daily_revenue_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [RUN]
+04:35:45  134 of 151 START test assert_daily_revenue_matches_fct_payments ................ [RUN]
+04:35:45  135 of 151 START test dbt_utils_accepted_range_daily_revenue_amount_usd__0 ..... [RUN]
+04:35:45  136 of 151 START test dbt_utils_accepted_range_daily_revenue_order_count__1 .... [RUN]
+04:35:45  136 of 151 PASS dbt_utils_accepted_range_daily_revenue_order_count__1 .......... [PASS in 0.12s]
+04:35:45  133 of 151 PASS accepted_values_daily_revenue_payment_method__credit_card__bank_transfer__coupon__gift_card__apple_pay  [PASS in 0.12s]
+04:35:45  135 of 151 PASS dbt_utils_accepted_range_daily_revenue_amount_usd__0 ........... [PASS in 0.12s]
+04:35:45  134 of 151 PASS assert_daily_revenue_matches_fct_payments ...................... [PASS in 0.13s]
+04:35:45  137 of 151 START test dbt_utils_expression_is_true_daily_revenue_order_date_between_2018_01_01_and_current_date  [RUN]
+04:35:45  138 of 151 START test dbt_utils_unique_combination_of_columns_daily_revenue_order_date__payment_method  [RUN]
+04:35:45  139 of 151 START test not_null_daily_revenue_amount_usd ........................ [RUN]
+04:35:45  140 of 151 START test not_null_daily_revenue_order_count ....................... [RUN]
+04:35:45  139 of 151 PASS not_null_daily_revenue_amount_usd .............................. [PASS in 0.12s]
+04:35:45  140 of 151 PASS not_null_daily_revenue_order_count ............................. [PASS in 0.12s]
+04:35:45  137 of 151 PASS dbt_utils_expression_is_true_daily_revenue_order_date_between_2018_01_01_and_current_date  [PASS in 0.13s]
+04:35:45  138 of 151 PASS dbt_utils_unique_combination_of_columns_daily_revenue_order_date__payment_method  [PASS in 0.13s]
+04:35:45  141 of 151 START test not_null_daily_revenue_order_date ........................ [RUN]
+04:35:45  142 of 151 START test not_null_daily_revenue_payment_method .................... [RUN]
+04:35:45  141 of 151 PASS not_null_daily_revenue_order_date .............................. [PASS in 0.07s]
+04:35:45  142 of 151 PASS not_null_daily_revenue_payment_method .......................... [PASS in 0.07s]
+04:35:45  143 of 151 START sql table model marts_shadow.revenue_reconciliation ........... [RUN]
+04:35:45  143 of 151 OK created sql table model marts_shadow.revenue_reconciliation ...... [INSERT 0 31 in 0.17s]
+04:35:45  144 of 151 START test assert_no_clear_pii_in_open_schemas ...................... [RUN]
+04:35:45  145 of 151 START test assert_revenue_reconciles ................................ [RUN]
+04:35:45  146 of 151 START test dbt_utils_expression_is_true_revenue_reconciliation_delta_order_count_our_order_count_finance_order_count_and_delta_amount_usd_our_amount_usd_finance_amount_usd  [RUN]
+04:35:45  147 of 151 START test dbt_utils_expression_is_true_revenue_reconciliation_our_order_count_is_not_null_and_finance_order_count_is_not_null_and_our_amount_usd_is_not_null_and_finance_amount_usd_is_not_null  [RUN]
+04:35:45  145 of 151 WARN 4 assert_revenue_reconciles .................................... [WARN 4 in 0.11s]
+04:35:45  148 of 151 START test dbt_utils_unique_combination_of_columns_revenue_reconciliation_order_date__payment_method  [RUN]
+04:35:45  146 of 151 PASS dbt_utils_expression_is_true_revenue_reconciliation_delta_order_count_our_order_count_finance_order_count_and_delta_amount_usd_our_amount_usd_finance_amount_usd  [PASS in 0.13s]
+04:35:45  147 of 151 PASS dbt_utils_expression_is_true_revenue_reconciliation_our_order_count_is_not_null_and_finance_order_count_is_not_null_and_our_amount_usd_is_not_null_and_finance_amount_usd_is_not_null  [PASS in 0.14s]
+04:35:45  149 of 151 START test not_null_revenue_reconciliation_is_match ................. [RUN]
+04:35:45  150 of 151 START test not_null_revenue_reconciliation_order_date ............... [RUN]
+04:35:46  148 of 151 PASS dbt_utils_unique_combination_of_columns_revenue_reconciliation_order_date__payment_method  [PASS in 0.14s]
+04:35:46  149 of 151 PASS not_null_revenue_reconciliation_is_match ....................... [PASS in 0.12s]
+04:35:46  151 of 151 START test not_null_revenue_reconciliation_payment_method ........... [RUN]
+04:35:46  150 of 151 PASS not_null_revenue_reconciliation_order_date ..................... [PASS in 0.13s]
+04:35:46  151 of 151 PASS not_null_revenue_reconciliation_payment_method ................. [PASS in 0.07s]
+04:35:46  144 of 151 PASS assert_no_clear_pii_in_open_schemas ............................ [PASS in 0.36s]
+04:35:46  
+04:35:46  1 of 1 START hook: jaffle_shop.on-run-end.0 .................................... [RUN]
+04:35:46  1 of 1 OK hook: jaffle_shop.on-run-end.0 ....................................... [OK in 0.02s]
+04:35:46  
+04:35:46  Finished running 4 incremental models, 1 project hook, 1 seed, 1 snapshot, 8 table models, 133 data tests, 4 view models in 0 hours 0 minutes and 7.72 seconds (7.72s).
+04:35:46  
+04:35:46  Completed with 6 warnings:
+04:35:46  
+04:35:46  [WARNING]: in test assert_no_payment_gaps (tests/assert_no_payment_gaps.sql)
+04:35:46  [WARNING]: Got 4 results, configured to warn if >0
+04:35:46  
+04:35:46    compiled code at target/compiled/jaffle_shop/tests/assert_no_payment_gaps.sql
+04:35:46  
+04:35:46    See test failures:
+  ----------------------------------------------------------------------
+  select * from "warehouse"."test_audit_shadow"."assert_no_payment_gaps"
+  ----------------------------------------------------------------------
+04:35:46  
+04:35:46  [WARNING]: in test dbt_utils_expression_is_true_payments_amount_cents_0 (models/core/_core.yml)
+04:35:46  [WARNING]: Got 4 results, configured to warn if >0
+04:35:46  
+04:35:46    compiled code at target/compiled/jaffle_shop/models/core/_core.yml/dbt_utils_expression_is_true_payments_amount_cents_0.sql
+04:35:46  
+04:35:46    See test failures:
+  ----------------------------------------------------------------------------------------------------
+  select * from "warehouse"."test_audit_shadow"."dbt_utils_expression_is_true_payments_amount_cents_0"
+  ----------------------------------------------------------------------------------------------------
+04:35:46  
+04:35:46  [WARNING]: in test relationships_orders_customer_id__customer_id__ref_stg_app__customers_ (models/core/_core.yml)
+04:35:46  [WARNING]: Got 3 results, configured to warn if >0
+04:35:46  
+04:35:46    compiled code at target/compiled/jaffle_shop/models/core/_core.yml/relationships_orders_c8a237cf1710244a03570b74ee748063.sql
+04:35:46  
+04:35:46    See test failures:
+  -----------------------------------------------------------------------------------------------------
+  select * from "warehouse"."test_audit_shadow"."relationships_orders_c8a237cf1710244a03570b74ee748063"
+  -----------------------------------------------------------------------------------------------------
+04:35:46  
+04:35:46  [WARNING]: in test assert_fulfilled_orders_have_payment (tests/data_quality/assert_fulfilled_orders_have_payment.sql)
+04:35:46  [WARNING]: Got 66 results, configured to warn if >0
+04:35:46  
+04:35:46    compiled code at target/compiled/jaffle_shop/tests/data_quality/assert_fulfilled_orders_have_payment.sql
+04:35:46  
+04:35:46    See test failures:
+  ------------------------------------------------------------------------------------
+  select * from "warehouse"."test_audit_shadow"."assert_fulfilled_orders_have_payment"
+  ------------------------------------------------------------------------------------
+04:35:46  
+04:35:46  [WARNING]: in test dbt_utils_accepted_range_fct_payments_amount_usd__1000__0 (models/marts/_marts.yml)
+04:35:46  [WARNING]: Got 1 result, configured to warn if >0
+04:35:46  
+04:35:46    compiled code at target/compiled/jaffle_shop/models/marts/_marts.yml/dbt_utils_accepted_range_fct_payments_amount_usd__1000__0.sql
+04:35:46  
+04:35:46    See test failures:
+  ---------------------------------------------------------------------------------------------------------
+  select * from "warehouse"."test_audit_shadow"."dbt_utils_accepted_range_fct_payments_amount_usd__1000__0"
+  ---------------------------------------------------------------------------------------------------------
+04:35:46  
+04:35:46  [WARNING]: in test assert_revenue_reconciles (tests/assert_revenue_reconciles.sql)
+04:35:46  [WARNING]: Got 4 results, configured to warn if != 0
+04:35:46  
+04:35:46    compiled code at target/compiled/jaffle_shop/tests/assert_revenue_reconciles.sql
+04:35:46  
+04:35:46    See test failures:
+  -------------------------------------------------------------------------
+  select * from "warehouse"."test_audit_shadow"."assert_revenue_reconciles"
+  -------------------------------------------------------------------------
+04:35:46  
+04:35:46  Done. PASS=146 WARN=6 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=152
+04:35:50  Running with dbt=1.12.8
+04:35:50  Registered adapter: postgres=1.11.0
+04:35:50  Unable to do partial parsing because config vars, config profile, or config target have changed
+04:35:55  Found 16 models, 141 data tests, 1 seed, 1 operation, 1 snapshot, 3 sources, 605 macros, 17 unit tests
+04:35:55  
+04:35:55  Concurrency: 4 threads (target='dev')
+04:35:55  
+04:35:55  1 of 8 START test equivalence_daily_revenue .................................... [RUN]
+04:35:55  2 of 8 START test equivalence_fct_orders ....................................... [RUN]
+04:35:55  3 of 8 START test equivalence_fct_payments ..................................... [RUN]
+04:35:55  4 of 8 START test equivalence_order_status_history ............................. [RUN]
+04:35:56  1 of 8 PASS equivalence_daily_revenue .......................................... [PASS in 0.22s]
+04:35:56  5 of 8 START test equivalence_orders ........................................... [RUN]
+04:35:56  2 of 8 PASS equivalence_fct_orders ............................................. [PASS in 0.26s]
+04:35:56  3 of 8 PASS equivalence_fct_payments ........................................... [PASS in 0.26s]
+04:35:56  4 of 8 PASS equivalence_order_status_history ................................... [PASS in 0.26s]
+04:35:56  6 of 8 START test equivalence_orders_events .................................... [RUN]
+04:35:56  7 of 8 START test equivalence_payments ......................................... [RUN]
+04:35:56  8 of 8 START test equivalence_payments_events .................................. [RUN]
+04:35:56  5 of 8 PASS equivalence_orders ................................................. [PASS in 0.14s]
+04:35:56  8 of 8 PASS equivalence_payments_events ........................................ [PASS in 0.14s]
+04:35:56  6 of 8 PASS equivalence_orders_events .......................................... [PASS in 0.17s]
+04:35:56  7 of 8 PASS equivalence_payments ............................................... [PASS in 0.16s]
+04:35:56  
+04:35:56  1 of 1 START hook: jaffle_shop.on-run-end.0 .................................... [RUN]
+04:35:56  1 of 1 OK hook: jaffle_shop.on-run-end.0 ....................................... [OK in 0.03s]
+04:35:56  
+04:35:56  Finished running 1 project hook, 8 data tests in 0 hours 0 minutes and 0.74 seconds (0.74s).
+04:35:56  
+04:35:56  Completed successfully
+04:35:56  
+04:35:56  Done. PASS=9 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=9

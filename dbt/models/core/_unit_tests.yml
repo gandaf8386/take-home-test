@@ -1,0 +1,192 @@
+version: 2
+
+unit_tests:
+  # ---- orders_events ----
+  - name: ut_orders_events_keeps_first_delivery
+    model: orders_events
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_cdc__orders')
+        rows:
+          - {event_id: E1, kafka_offset: 5, op: c, lsn: 100, source_ts: "2018-04-10 05:15:40+00", ingested_at: "2018-04-10 05:15:42+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-10 05:15:40+00", updated_at: "2018-04-10 05:15:40+00", is_delete: false}
+          - {event_id: E1, kafka_offset: 9, op: c, lsn: 100, source_ts: "2018-04-10 05:15:40+00", ingested_at: "2018-04-10 05:30:35+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-10 05:15:40+00", updated_at: "2018-04-10 05:15:40+00", is_delete: false}
+    expect:
+      rows:
+        - {event_id: E1, kafka_offset: 5, ingested_at: "2018-04-10 05:15:42+00"}
+
+  - name: ut_orders_events_incremental_skips_known_event_ids
+    model: orders_events
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {event_id: E1, kafka_offset: 5, op: c, lsn: 100, source_ts: "2018-04-13 22:50:05+00", ingested_at: "2018-04-13 22:50:06+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-13 22:50:05+00", updated_at: "2018-04-13 22:50:05+00", is_delete: false}
+      - input: ref('stg_cdc__orders')
+        rows:
+          - {event_id: E1, kafka_offset: 5, op: c, lsn: 100, source_ts: "2018-04-13 22:50:05+00", ingested_at: "2018-04-14 00:00:00+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-13 22:50:05+00", updated_at: "2018-04-13 22:50:05+00", is_delete: false}
+          - {event_id: E2, kafka_offset: 6, op: u, lsn: 101, source_ts: "2018-04-13 23:00:00+00", ingested_at: "2018-04-14 00:00:01+00", order_id: 1, customer_id: 7, status: shipped, created_at: "2018-04-13 22:50:05+00", updated_at: "2018-04-13 23:00:00+00", is_delete: false}
+    expect:
+      rows:
+        - {event_id: E2, kafka_offset: 6}
+
+  # ---- orders ----
+  - name: ut_orders_latest_lsn_wins_over_arrival
+    model: orders
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E20, kafka_offset: 2, op: u, lsn: 20, source_ts: "2018-04-10 06:00:00+00", ingested_at: "2018-04-10 06:00:05+00", order_id: 1, customer_id: 7, status: shipped, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-10 06:00:00+00", is_delete: false}
+          - {event_id: E10, kafka_offset: 1, op: c, lsn: 10, source_ts: "2018-04-10 05:15:38+00", ingested_at: "2018-04-10 07:00:00+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-10 05:15:38+00", is_delete: false}
+    expect:
+      rows:
+        - {order_id: 1, status: shipped, _lsn: 20, is_deleted: false}
+
+  - name: ut_orders_delete_carries_values
+    model: orders
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E10, kafka_offset: 1, op: c, lsn: 10, source_ts: "2018-04-10 05:15:38+00", ingested_at: "2018-04-10 05:15:40+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-10 05:15:38+00", is_delete: false}
+          - {event_id: E20, kafka_offset: 2, op: d, lsn: 20, source_ts: "2018-04-11 08:00:00+00", ingested_at: "2018-04-11 08:00:02+00", order_id: 1, customer_id: null, status: null, created_at: null, updated_at: null, is_delete: true}
+    expect:
+      rows:
+        - {order_id: 1, is_deleted: true, deleted_at: "2018-04-11 08:00:00+00", status: placed, customer_id: 7, created_at: "2018-04-10 05:15:38+00", _lsn: 20, _values_lsn: 10, _last_event_id: E20}
+
+  - name: ut_orders_incremental_stale_event_after_delete
+    model: orders
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {order_id: 1010, customer_id: 7, status: shipped, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-11 10:00:00+00", is_deleted: true, deleted_at: "2018-04-12 19:28:00+00", _lsn: 50080486, _values_lsn: 50080400, _last_event_id: E486, _last_ingested_at: "2018-04-12 19:28:05+00", _dbt_updated_at: "2018-04-12 20:00:00+00"}
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E476, kafka_offset: 9, op: u, lsn: 50080476, source_ts: "2018-04-12 19:00:00+00", ingested_at: "2018-04-14 01:16:45+00", order_id: 1010, customer_id: 7, status: completed, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-12 19:00:00+00", is_delete: false}
+    expect:
+      rows:
+        - {order_id: 1010, is_deleted: true, deleted_at: "2018-04-12 19:28:00+00", status: completed, _lsn: 50080486, _values_lsn: 50080476, _last_event_id: E486, _last_ingested_at: "2018-04-14 01:16:45+00"}
+
+  - name: ut_orders_incremental_newer_event_wins
+    model: orders
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {order_id: 1, customer_id: 7, status: shipped, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-11 10:00:00+00", is_deleted: false, deleted_at: null, _lsn: 100, _values_lsn: 100, _last_event_id: E100, _last_ingested_at: "2018-04-11 10:00:05+00", _dbt_updated_at: "2018-04-11 11:00:00+00"}
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E200, kafka_offset: 12, op: u, lsn: 200, source_ts: "2018-04-12 10:00:00+00", ingested_at: "2018-04-12 10:00:05+00", order_id: 1, customer_id: 7, status: completed, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-12 10:00:00+00", is_delete: false}
+    expect:
+      rows:
+        - {order_id: 1, status: completed, is_deleted: false, _lsn: 200, _values_lsn: 200, _last_event_id: E200, _last_ingested_at: "2018-04-12 10:00:05+00"}
+
+  - name: ut_orders_incremental_ignores_events_before_watermark
+    model: orders
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {order_id: 1, customer_id: 7, status: shipped, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-11 10:00:00+00", is_deleted: false, deleted_at: null, _lsn: 100, _values_lsn: 100, _last_event_id: E100, _last_ingested_at: "2018-04-14 00:00:00+00", _dbt_updated_at: "2018-04-14 00:10:00+00"}
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E300, kafka_offset: 20, op: c, lsn: 300, source_ts: "2018-04-14 00:59:00+00", ingested_at: "2018-04-14 01:00:00+00", order_id: 2, customer_id: 8, status: placed, created_at: "2018-04-14 00:59:00+00", updated_at: "2018-04-14 00:59:00+00", is_delete: false}
+          - {event_id: E50, kafka_offset: 3, op: c, lsn: 50, source_ts: "2018-04-01 00:00:00+00", ingested_at: "2018-04-01 00:00:00+00", order_id: 3, customer_id: 9, status: placed, created_at: "2018-04-01 00:00:00+00", updated_at: "2018-04-01 00:00:00+00", is_delete: false}
+          # before the watermark but inside the 3-day lookback: must still be picked up
+          - {event_id: E60, kafka_offset: 4, op: c, lsn: 60, source_ts: "2018-04-12 00:00:00+00", ingested_at: "2018-04-12 00:00:00+00", order_id: 4, customer_id: 10, status: placed, created_at: "2018-04-12 00:00:00+00", updated_at: "2018-04-12 00:00:00+00", is_delete: false}
+    expect:
+      rows:
+        - {order_id: 2, status: placed, _lsn: 300}
+        - {order_id: 4, status: placed, _lsn: 60}
+
+  - name: ut_orders_incremental_delete_over_stored_values
+    model: orders
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {order_id: 1, customer_id: 7, status: shipped, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-11 10:00:00+00", is_deleted: false, deleted_at: null, _lsn: 100, _values_lsn: 100, _last_event_id: E100, _last_ingested_at: "2018-04-14 00:00:00+00", _dbt_updated_at: "2018-04-14 00:10:00+00"}
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E200, kafka_offset: 12, op: d, lsn: 200, source_ts: "2018-04-14 05:00:00+00", ingested_at: "2018-04-14 05:00:05+00", order_id: 1, customer_id: null, status: null, created_at: null, updated_at: null, is_delete: true}
+    expect:
+      rows:
+        - {order_id: 1, is_deleted: true, status: shipped, customer_id: 7, _lsn: 200, _values_lsn: 100, deleted_at: "2018-04-14 05:00:00+00", _last_event_id: E200, _last_ingested_at: "2018-04-14 05:00:05+00"}
+
+  - name: ut_orders_incremental_values_after_delete_only_row
+    model: orders
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {order_id: 1, customer_id: null, status: null, created_at: null, updated_at: null, is_deleted: true, deleted_at: "2018-04-13 23:59:00+00", _lsn: 200, _values_lsn: null, _last_event_id: E200, _last_ingested_at: "2018-04-14 00:00:00+00", _dbt_updated_at: "2018-04-14 00:10:00+00"}
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E150, kafka_offset: 30, op: c, lsn: 150, source_ts: "2018-04-10 05:15:38+00", ingested_at: "2018-04-14 01:00:00+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-10 05:15:38+00", updated_at: "2018-04-10 05:15:38+00", is_delete: false}
+    expect:
+      rows:
+        - {order_id: 1, is_deleted: true, status: placed, customer_id: 7, created_at: "2018-04-10 05:15:38+00", _lsn: 200, _values_lsn: 150, deleted_at: "2018-04-13 23:59:00+00", _last_event_id: E200, _last_ingested_at: "2018-04-14 01:00:00+00"}
+
+  # ---- customers_history ----
+  - name: ut_customers_history_masks_pii
+    model: customers_history
+    overrides:
+      vars:
+        pii_hash_salt: test-salt
+    given:
+      - input: ref('snap_customers')
+        rows:
+          - {customer_id: 100, first_name: Jean, last_name: "M.", email: jean.100@mail.example, phone: "+61441388998", created_at: "2018-01-01 00:00:00+00", updated_at: "2018-01-01 00:00:00+00", is_test: false, dbt_valid_from: "2018-01-01 00:00:00+00", dbt_valid_to: null}
+    expect:
+      rows:
+        - {customer_id: 100, display_name: "J. M.", email_domain: mail.example, email_hash: e06566c8cb94ae766a013e0ca8e2c028fb7349875d563af16e9e976d7c2a990f, phone_hash: b3d42715753b17ed61469be433163237ef5aae6031f21b477fce1e1803365309, is_current: true}
+
+  - name: ut_customers_history_masks_full_surname
+    description: A full last name (or a lower-case one) is reduced to its upper-case initial, so no surname reaches core/marts.
+    model: customers_history
+    overrides:
+      vars:
+        pii_hash_salt: test-salt
+    given:
+      - input: ref('snap_customers')
+        rows:
+          - {customer_id: 101, first_name: jean, last_name: Miller, email: jean.101@mail.example, phone: "+61441388998", created_at: "2018-01-01 00:00:00+00", updated_at: "2018-01-01 00:00:00+00", is_test: false, dbt_valid_from: "2018-01-01 00:00:00+00", dbt_valid_to: null}
+    expect:
+      rows:
+        - {customer_id: 101, display_name: "J. M."}
+
+  # ---- order_status_history ----
+  - name: ut_order_status_history_collapses_repeats
+    model: order_status_history
+    given:
+      - input: ref('orders_events')
+        rows:
+          - {event_id: E10, kafka_offset: 1, op: c, lsn: 10, source_ts: "2018-04-10 05:00:00+00", ingested_at: "2018-04-10 05:00:05+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-10 05:00:00+00", updated_at: "2018-04-10 05:00:00+00", is_delete: false}
+          - {event_id: E15, kafka_offset: 2, op: u, lsn: 15, source_ts: "2018-04-10 05:30:00+00", ingested_at: "2018-04-10 05:30:05+00", order_id: 1, customer_id: 7, status: placed, created_at: "2018-04-10 05:00:00+00", updated_at: "2018-04-10 05:30:00+00", is_delete: false}
+          - {event_id: E20, kafka_offset: 3, op: u, lsn: 20, source_ts: "2018-04-11 06:00:00+00", ingested_at: "2018-04-11 06:00:05+00", order_id: 1, customer_id: 7, status: shipped, created_at: "2018-04-10 05:00:00+00", updated_at: "2018-04-11 06:00:00+00", is_delete: false}
+          - {event_id: E30, kafka_offset: 4, op: u, lsn: 30, source_ts: "2018-04-12 07:00:00+00", ingested_at: "2018-04-12 07:00:05+00", order_id: 1, customer_id: 7, status: completed, created_at: "2018-04-10 05:00:00+00", updated_at: "2018-04-12 07:00:00+00", is_delete: false}
+          - {event_id: E40, kafka_offset: 5, op: d, lsn: 40, source_ts: "2018-04-13 08:00:00+00", ingested_at: "2018-04-13 08:00:05+00", order_id: 1, customer_id: null, status: null, created_at: null, updated_at: null, is_delete: true}
+    expect:
+      rows:
+        - {order_id: 1, status: placed, valid_from: "2018-04-10 05:00:00+00", valid_to: "2018-04-11 06:00:00+00", is_current: false, _lsn: 10}
+        - {order_id: 1, status: shipped, valid_from: "2018-04-11 06:00:00+00", valid_to: "2018-04-12 07:00:00+00", is_current: false, _lsn: 20}
+        - {order_id: 1, status: completed, valid_from: "2018-04-12 07:00:00+00", valid_to: null, is_current: true, _lsn: 30}

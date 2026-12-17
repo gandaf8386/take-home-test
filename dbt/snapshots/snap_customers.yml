@@ -1,0 +1,12 @@
+snapshots:
+  - name: snap_customers
+    relation: ref('stg_app__customers')
+    description: SCD2 history of app customers (clear-text PII; restricted to pii_reader).
+    config:
+      schema: snapshots
+      unique_key: customer_id
+      strategy: timestamp
+      updated_at: updated_at
+      hard_deletes: invalidate
+      grants:
+        select: [pii_reader]

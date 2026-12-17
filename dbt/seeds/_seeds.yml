@@ -1,0 +1,11 @@
+version: 2
+
+seeds:
+  - name: finance_daily_revenue
+    description: Finance team's daily revenue by payment method, used as the reconciliation reference for marts.
+    config:
+      column_types:
+        order_date: date
+        payment_method: text
+        order_count: integer
+        amount: numeric(12,2)

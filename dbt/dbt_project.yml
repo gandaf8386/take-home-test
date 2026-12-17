@@ -1,0 +1,60 @@
+name: jaffle_shop
+version: "1.0.0"
+config-version: 2
+profile: jaffle_shop
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+snapshot-paths: ["snapshots"]
+analysis-paths: ["analyses"]
+
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  cdc_lookback_days: 3
+  pii_hash_salt: "{{ env_var('PII_HASH_SALT') }}"
+
+# +grants below give SELECT on relations; this hook adds the schema USAGE the roles also need.
+on-run-end:
+  - "{{ grant_schema_usage() }}"
+
+models:
+  +persist_docs:
+    relation: true
+    columns: true
+  jaffle_shop:
+    staging:
+      +materialized: view
+      +schema: staging
+    core:
+      +schema: core
+      +grants:
+        select: [analyst, pii_reader]
+    pii:
+      +schema: pii
+      +grants:
+        select: [pii_reader]
+    marts:
+      +materialized: table
+      +schema: marts
+      +grants:
+        select: [analyst, pii_reader]
+
+seeds:
+  jaffle_shop:
+    +schema: seeds
+
+# Failing rows of every data test are kept in schema test_audit (test_audit_shadow on the shadow target), one table
+# per test, replaced on each run, so `select * from test_audit.<test_name>` shows exactly which records failed.
+# test_audit is internal: no role grants. Tests on clear-text PII models never store failures (see pii below and
+# stg_app__customers in models/staging/_staging.yml).
+data_tests:
+  +store_failures: true
+  +schema: test_audit
+  jaffle_shop:
+    data_quality:
+      +tags: [data_quality]
+    pii:
+      +store_failures: false

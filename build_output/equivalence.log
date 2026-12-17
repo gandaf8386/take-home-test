@@ -1,0 +1,32 @@
+04:27:23  Running with dbt=1.12.8
+04:27:23  Registered adapter: postgres=1.11.0
+04:27:23  Unable to do partial parsing because config vars, config profile, or config target have changed
+04:27:28  Found 16 models, 141 data tests, 1 seed, 1 operation, 1 snapshot, 3 sources, 605 macros, 17 unit tests
+04:27:28  
+04:27:28  Concurrency: 4 threads (target='dev')
+04:27:28  
+04:27:28  1 of 8 START test equivalence_daily_revenue .................................... [RUN]
+04:27:28  2 of 8 START test equivalence_fct_orders ....................................... [RUN]
+04:27:28  3 of 8 START test equivalence_fct_payments ..................................... [RUN]
+04:27:28  4 of 8 START test equivalence_order_status_history ............................. [RUN]
+04:27:28  1 of 8 PASS equivalence_daily_revenue .......................................... [PASS in 0.36s]
+04:27:28  5 of 8 START test equivalence_orders ........................................... [RUN]
+04:27:28  2 of 8 PASS equivalence_fct_orders ............................................. [PASS in 0.39s]
+04:27:29  6 of 8 START test equivalence_orders_events .................................... [RUN]
+04:27:29  3 of 8 PASS equivalence_fct_payments ........................................... [PASS in 0.42s]
+04:27:29  4 of 8 PASS equivalence_order_status_history ................................... [PASS in 0.43s]
+04:27:29  7 of 8 START test equivalence_payments ......................................... [RUN]
+04:27:29  8 of 8 START test equivalence_payments_events .................................. [RUN]
+04:27:29  5 of 8 PASS equivalence_orders ................................................. [PASS in 0.21s]
+04:27:29  6 of 8 PASS equivalence_orders_events .......................................... [PASS in 0.19s]
+04:27:29  7 of 8 PASS equivalence_payments ............................................... [PASS in 0.20s]
+04:27:29  8 of 8 PASS equivalence_payments_events ........................................ [PASS in 0.20s]
+04:27:29  
+04:27:29  1 of 1 START hook: jaffle_shop.on-run-end.0 .................................... [RUN]
+04:27:29  1 of 1 OK hook: jaffle_shop.on-run-end.0 ....................................... [OK in 0.03s]
+04:27:29  
+04:27:29  Finished running 1 project hook, 8 data tests in 0 hours 0 minutes and 0.99 seconds (0.99s).
+04:27:29  
+04:27:29  Completed successfully
+04:27:29  
+04:27:29  Done. PASS=9 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=9

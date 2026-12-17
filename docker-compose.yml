@@ -1,0 +1,84 @@
+# Local stack for the Jaffle Shop dbt take-home.
+#   postgres : one server, two databases -> `airflow` (Airflow metadata) and `warehouse` (dbt target)
+#   airflow  : single container running `airflow standalone` (scheduler + api-server + dag-processor + triggerer)
+#
+# Usage:  docker compose up -d --build   then open http://localhost:8080 and copy a batch into Landing/ (see README).
+# All settings have defaults; copy .env.example to .env to override them.
+
+name: jaffle-shop
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # Read by docker/postgres/init/01-create-databases.sh on first start only.
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:-airflow}
+      WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:-dbt}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"   # exposed so you can inspect the warehouse from the host (DBeaver, psql, ...)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h localhost: the temporary server used during init listens on the unix socket only,
+      # so this turns healthy only after the init scripts have finished.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $${POSTGRES_USER} -d warehouse"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
+    image: jaffle-shop-airflow:local
+    command: standalone
+    # Official Airflow compose pattern: on a Linux host, run as the host user so the container can write the
+    # bind mounts (dbt/target, dbt/logs, dbt/dbt_packages, build_output). Set AIRFLOW_UID in .env (see README).
+    user: "${AIRFLOW_UID:-50000}:0"
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # --- Airflow ---
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:-airflow}@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      # Local-only convenience: no login screen. Never use this outside a laptop.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      # --- dbt / loader (read by profiles.yml and scripts/) ---
+      DBT_VENV: /home/airflow/dbt-venv
+      DBT_PROFILES_DIR: /opt/airflow/dbt
+      DBT_PROJECT_DIR: /opt/airflow/dbt
+      DBT_HOST: postgres
+      DBT_PORT: "5432"
+      DBT_USER: dbt
+      DBT_PASSWORD: ${WAREHOUSE_PASSWORD:-dbt}
+      DBT_DBNAME: warehouse
+      PII_HASH_SALT: ${PII_HASH_SALT:-local-dev-salt-change-me}
+      LANDING_DIR: /opt/airflow/landing
+      BUILD_OUTPUT_DIR: /opt/airflow/build_output
+    ports:
+      - "${AIRFLOW_PORT:-8080}:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./dbt:/opt/airflow/dbt
+      - ./scripts:/opt/airflow/scripts
+      - ./Landing:/opt/airflow/landing   # drop CSVs here; loaded files move to Landing/processed/
+      - ./build_output:/opt/airflow/build_output
+      - airflow-logs:/opt/airflow/logs   # named volume: avoids bind-mount permission issues on Windows
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/v2/monitor/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+volumes:
+  pgdata:
+  airflow-logs:

@@ -1,0 +1,312 @@
+version: 2
+
+models:
+  - name: orders_events
+    description: >
+      Deduplicated CDC changelog for orders: one row per unique event_id, keeping the first delivery
+      (earliest ingested_at, then kafka_offset). Incremental append with an anti-join on event_id, so
+      incremental runs equal a full refresh. Base layer for the current-state orders model.
+    columns:
+      - name: event_id
+        description: Unique CDC event identifier.
+        tests: [unique, not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, lsn]
+      - relationships:
+          description: Completeness - every order id in the event log has a current-state row in orders.
+          arguments:
+            column_name: order_id
+            to: ref('orders')
+            field: order_id
+      - dbt_utils.expression_is_true:
+          description: Every event has its ordering keys and the watermark column, and is_delete agrees with op.
+          arguments:
+            expression: "order_id is not null and lsn is not null and kafka_offset is not null and ingested_at is not null and is_delete = (op = 'd')"
+
+  - name: payments_events
+    description: >
+      Deduplicated CDC changelog for payments: one row per unique event_id, keeping the first delivery
+      (earliest ingested_at, then kafka_offset). Incremental append with an anti-join on event_id, so
+      incremental runs equal a full refresh. Base layer for the current-state payments model.
+    columns:
+      - name: event_id
+        description: Unique CDC event identifier.
+        tests: [unique, not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [payment_id, lsn]
+      - relationships:
+          description: Completeness - every payment id in the event log has a current-state row in payments.
+          arguments:
+            column_name: payment_id
+            to: ref('payments')
+            field: payment_id
+      - dbt_utils.expression_is_true:
+          description: Every event has its ordering keys and the watermark column, and is_delete agrees with op.
+          arguments:
+            expression: "payment_id is not null and lsn is not null and kafka_offset is not null and ingested_at is not null and is_delete = (op = 'd')"
+
+  - name: orders
+    description: >
+      Current state of each order, one row per order_id, rebuilt incrementally from orders_events (merge on
+      order_id). State (is_deleted, deleted_at, _lsn) comes from the highest-LSN event; business values from the
+      latest event that carries values, so a deleted order keeps its last known values. Late and stale events
+      give the same result as a full refresh.
+    columns:
+      - name: order_id
+        description: Order primary key.
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              description: No orphan current-state row - every order has at least one event.
+              arguments:
+                to: ref('orders_events')
+                field: order_id
+      - name: customer_id
+        description: Customer foreign key (may reference a customer missing from the export).
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_app__customers')
+                field: customer_id
+              config:
+                warn_if: ">0"
+                error_if: ">50"
+      - name: status
+        description: Latest known order status.
+      - name: created_at
+        description: Order creation time (app clock).
+      - name: updated_at
+        description: Last update time (app clock) of the latest values.
+      - name: is_deleted
+        description: True when the highest-LSN event for the order is a delete.
+      - name: deleted_at
+        description: source_ts of the winning delete event; null when not deleted.
+      - name: _lsn
+        description: LSN of the winning (highest-LSN) event.
+      - name: _values_lsn
+        description: LSN of the event the business values came from.
+      - name: _last_event_id
+        description: event_id of the winning event.
+      - name: _last_ingested_at
+        description: Max ingested_at over all events seen for the order; drives the incremental watermark.
+      - name: _dbt_updated_at
+        description: When dbt last wrote this row.
+    tests:
+      - dbt_utils.expression_is_true:
+          description: A live order always has a creation time and a valid status.
+          arguments:
+            expression: "created_at is not null and status in ('placed', 'shipped', 'completed', 'return_pending', 'returned')"
+          config:
+            where: "not is_deleted"
+      - dbt_utils.expression_is_true:
+          description: An order cannot be updated before it was created.
+          arguments:
+            expression: "updated_at >= created_at"
+      - dbt_utils.expression_is_true:
+          description: No order is created in the future (clock or parsing error).
+          arguments:
+            expression: "created_at <= current_timestamp"
+      - dbt_utils.expression_is_true:
+          description: >
+            Merge bookkeeping is consistent - deleted_at is set exactly for deleted rows, and the values never come
+            from a newer event than the winning one.
+          arguments:
+            expression: "(deleted_at is not null) = is_deleted and _values_lsn <= _lsn and _last_event_id is not null and _last_ingested_at is not null"
+
+  - name: payments
+    description: >
+      Current state of each payment, one row per payment_id, rebuilt incrementally from payments_events (merge on
+      payment_id). Same LSN-ordered logic as orders. amount_cents is an integer number of cents.
+    columns:
+      - name: payment_id
+        description: Payment primary key.
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              description: No orphan current-state row - every payment has at least one event.
+              arguments:
+                to: ref('payments_events')
+                field: payment_id
+      - name: order_id
+        description: Order foreign key.
+        tests:
+          - relationships:
+              description: "Late-arriving parents: in batch 1, payments 1925, 2049, 2050 reference orders 1589/1688 whose create events only land in batch 2 (CDC delivers topics independently)."
+              arguments:
+                to: ref('orders')
+                field: order_id
+              config:
+                warn_if: ">0"
+                error_if: ">50"
+      - name: payment_method
+        description: Payment method.
+      - name: amount_cents
+        description: Payment amount in integer cents.
+      - name: status
+        description: Latest known payment status.
+      - name: gateway
+        description: Payment gateway; null before the column appeared in the source.
+      - name: created_at
+        description: Payment creation time (app clock).
+      - name: updated_at
+        description: Last update time (app clock) of the latest values.
+      - name: is_deleted
+        description: True when the highest-LSN event for the payment is a delete.
+      - name: deleted_at
+        description: source_ts of the winning delete event; null when not deleted.
+      - name: _lsn
+        description: LSN of the winning (highest-LSN) event.
+      - name: _values_lsn
+        description: LSN of the event the business values came from.
+      - name: _last_event_id
+        description: event_id of the winning event.
+      - name: _last_ingested_at
+        description: Max ingested_at over all events seen for the payment; drives the incremental watermark.
+      - name: _dbt_updated_at
+        description: When dbt last wrote this row.
+    tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "amount_cents > 0"
+          config:
+            where: "status = 'success'"
+            warn_if: ">0"
+            error_if: ">20"
+      - dbt_utils.expression_is_true:
+          description: A live payment always has an order, an amount, a method and a valid status.
+          arguments:
+            expression: "order_id is not null and amount_cents is not null and payment_method is not null and status in ('pending', 'success', 'failed')"
+          config:
+            where: "not is_deleted"
+      - dbt_utils.expression_is_true:
+          description: A payment cannot be updated before it was created.
+          arguments:
+            expression: "updated_at >= created_at"
+      - dbt_utils.expression_is_true:
+          description: No payment is created in the future (clock or parsing error).
+          arguments:
+            expression: "created_at <= current_timestamp"
+      - dbt_utils.expression_is_true:
+          description: >
+            Merge bookkeeping is consistent - deleted_at is set exactly for deleted rows, and the values never come
+            from a newer event than the winning one.
+          arguments:
+            expression: "(deleted_at is not null) = is_deleted and _values_lsn <= _lsn and _last_event_id is not null and _last_ingested_at is not null"
+
+  - name: customers_history
+    description: >
+      SCD2 customer history built from snap_customers, one row per customer version. PII is never exposed in
+      clear text: the name is masked (J. M.), email and phone are salted SHA-256 hashes, and only the email
+      domain is kept.
+    columns:
+      - name: customer_id
+        description: Customer primary key.
+        tests: [not_null]
+      - name: display_name
+        description: Masked name, upper-case first and last initials (e.g. "J. M.").
+      - name: email_hash
+        description: Salted SHA-256 of lower(trim(email)).
+      - name: phone_hash
+        description: Salted SHA-256 of the phone digits (and leading +).
+      - name: email_domain
+        description: Domain part of the email.
+      - name: is_test
+        description: True for test accounts.
+      - name: created_at
+        description: Customer creation time (app clock).
+      - name: updated_at
+        description: Last update time (app clock) of this version.
+      - name: valid_from
+        description: Start of validity of this version.
+      - name: valid_to
+        description: End of validity; null for the current version.
+      - name: is_current
+        description: True for the current version.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [customer_id, valid_from]
+      - dbt_utils.mutually_exclusive_ranges:
+          description: SCD2 versions of one customer never overlap, so a point-in-time lookup finds at most one version.
+          arguments:
+            lower_bound_column: valid_from
+            upper_bound_column: "coalesce(valid_to, '9999-12-31'::timestamptz)"
+            partition_by: customer_id
+            gaps: not_allowed
+      - dbt_utils.expression_is_true:
+          description: Hashes are 64-char lowercase hex (salted SHA-256), never clear text.
+          arguments:
+            expression: "email_hash ~ '^[0-9a-f]{64}$' and (phone_hash is null or phone_hash ~ '^[0-9a-f]{64}$')"
+      - dbt_utils.expression_is_true:
+          description: >
+            PII guard - display_name is exactly two initials ("J. M."). mask_name keeps one character of each name;
+            this fails if a change to the macro or model ever lets more of a name through to analysts.
+          arguments:
+            expression: "display_name ~ '^[^[:space:]]\\. [^[:space:]]\\.$'"
+      - dbt_utils.expression_is_true:
+          description: Analyst-facing attributes are always populated (a null here means the snapshot or hashing broke).
+          arguments:
+            expression: "valid_from is not null and is_current is not null and is_test is not null and email_hash is not null and email_domain is not null"
+
+  - name: customers_current
+    description: Current version of each customer (customers_history where is_current).
+    columns:
+      - name: customer_id
+        description: Customer primary key.
+        tests:
+          - unique
+          - not_null
+          - dbt_utils.cardinality_equality:
+              description: Completeness - every customer in the latest export has a current version, and no other customer does.
+              arguments:
+                field: customer_id
+                to: ref('stg_app__customers')
+
+  - name: order_status_history
+    description: >
+      One row per order per status period, derived from the non-delete events in orders_events in LSN order.
+      Consecutive events with the same status are collapsed into one period. valid_from is the app updated_at of
+      the period's first event; valid_to is the next period's valid_from (null for the last period).
+    columns:
+      - name: order_id
+        description: Order primary key.
+        tests: [not_null]
+      - name: status
+        description: Order status during the period.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [placed, shipped, completed, return_pending, returned]
+      - name: valid_from
+        description: updated_at (app clock) of the period's first event.
+        tests: [not_null]
+      - name: valid_to
+        description: Start of the next period; null for the current period.
+      - name: is_current
+        description: True when valid_to is null.
+      - name: _lsn
+        description: LSN of the period's first event.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, _lsn]
+      - dbt_utils.expression_is_true:
+          description: A closed period has positive length (a zero-length period means two events collapsed wrongly).
+          arguments:
+            expression: "valid_to > valid_from"
+          config:
+            where: "valid_to is not null"
+      - dbt_utils.mutually_exclusive_ranges:
+          description: Status periods of one order never overlap and leave no gaps.
+          arguments:
+            lower_bound_column: valid_from
+            upper_bound_column: "coalesce(valid_to, '9999-12-31'::timestamptz)"
+            partition_by: order_id
+            gaps: not_allowed

@@ -1,0 +1,200 @@
+version: 2
+
+models:
+  - name: stg_cdc__orders
+    description: Typed, renamed view over raw.cdc_orders. One row per CDC event; no deduplication.
+    tests:
+      - dbt_utils.expression_is_true:
+          description: is_delete is derived from op and must never disagree with it.
+          arguments:
+            expression: "is_delete = (op = 'd')"
+      - dbt_utils.expression_is_true:
+          description: Create/update/snapshot events carry the full order row (deletes carry only the key).
+          arguments:
+            expression: "customer_id is not null and created_at is not null and updated_at is not null"
+          config:
+            where: "not is_delete"
+      - dbt_utils.expression_is_true:
+          description: The watermark and the ordering columns are always present.
+          arguments:
+            expression: "source_ts is not null and ingested_at is not null"
+      - dbt_utils.expression_is_true:
+          description: An event cannot be ingested before the database committed it (clock skew between Debezium and the sink).
+          arguments:
+            expression: "ingested_at >= source_ts"
+          config:
+            warn_if: ">0"
+            error_if: ">100"
+    columns:
+      - name: event_id
+        description: Unique CDC event identifier.
+        tests: [not_null]
+      - name: kafka_offset
+        description: Kafka offset of the event.
+        tests: [not_null]
+      - name: op
+        description: "CDC operation: r snapshot read, c create, u update, d delete."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [r, c, u, d]
+      - name: lsn
+        description: Log sequence number; the only ordering key for events.
+        tests: [not_null]
+      - name: order_id
+        description: Order primary key (raw id).
+        tests: [not_null]
+      - name: customer_id
+        description: Customer foreign key (raw user_id).
+      - name: status
+        description: Order status.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [placed, shipped, completed, return_pending, returned]
+              config:
+                where: "not is_delete"
+      - name: is_delete
+        description: True when op = 'd'.
+
+  - name: stg_cdc__payments
+    description: Typed, renamed view over raw.cdc_payments. One row per CDC event; gateway is null until the column appears in the source.
+    tests:
+      - dbt_utils.expression_is_true:
+          description: is_delete is derived from op and must never disagree with it.
+          arguments:
+            expression: "is_delete = (op = 'd')"
+      - dbt_utils.expression_is_true:
+          description: Create/update/snapshot events carry the full payment row (deletes carry only the key).
+          arguments:
+            expression: "order_id is not null and amount_cents is not null and payment_method is not null and created_at is not null and updated_at is not null"
+          config:
+            where: "not is_delete"
+      - dbt_utils.expression_is_true:
+          description: The watermark and the ordering columns are always present.
+          arguments:
+            expression: "source_ts is not null and ingested_at is not null"
+      - dbt_utils.expression_is_true:
+          description: An event cannot be ingested before the database committed it (clock skew between Debezium and the sink).
+          arguments:
+            expression: "ingested_at >= source_ts"
+          config:
+            warn_if: ">0"
+            error_if: ">100"
+    columns:
+      - name: event_id
+        description: Unique CDC event identifier.
+        tests: [not_null]
+      - name: kafka_offset
+        description: Kafka offset of the event.
+        tests: [not_null]
+      - name: op
+        description: "CDC operation: r snapshot read, c create, u update, d delete."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [r, c, u, d]
+      - name: lsn
+        description: Log sequence number; the only ordering key for events.
+        tests: [not_null]
+      - name: payment_id
+        description: Payment primary key (raw id).
+        tests: [not_null]
+      - name: order_id
+        description: Order foreign key.
+      - name: payment_method
+        description: Payment method.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [credit_card, bank_transfer, coupon, gift_card, apple_pay]
+              config:
+                severity: warn
+      - name: amount_cents
+        description: Payment amount in cents.
+      - name: status
+        description: Payment status.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [pending, success, failed]
+      - name: gateway
+        description: Payment gateway; null when the source column does not exist yet (schema drift tolerant).
+        tests:
+          - accepted_values:
+              description: Known gateways; a new one is not an error but should be reviewed (fees, settlement files).
+              arguments:
+                values: [adyen, stripe]
+              config:
+                severity: warn
+      - name: is_delete
+        description: True when op = 'd'.
+
+  - name: stg_app__customers
+    description: >
+      Typed, renamed view over raw.customers (contains PII). Email is lower-cased and trimmed.
+      store_failures is off for every test on this model: stored failing rows would copy clear-text PII into the
+      audit schema.
+    tests:
+      - dbt_utils.expression_is_true:
+          description: Every customer row is complete; the snapshot uses updated_at as its change detector.
+          arguments:
+            expression: "first_name is not null and last_name is not null and phone is not null and created_at is not null and updated_at is not null"
+          config:
+            store_failures: false
+      - dbt_utils.expression_is_true:
+          description: A customer cannot be updated before it was created (would break the timestamp snapshot strategy).
+          arguments:
+            expression: "updated_at >= created_at"
+          config:
+            store_failures: false
+    columns:
+      - name: customer_id
+        description: Customer primary key.
+        tests:
+          - unique:
+              config:
+                store_failures: false
+          - not_null:
+              config:
+                store_failures: false
+      - name: last_name
+        description: Last name as sent by the app; today it is already reduced to an initial (e.g. "P.").
+        tests:
+          - dbt_utils.expression_is_true:
+              description: >
+                The app sends only a last-name initial today. mask_name keeps just the initial either way, so a full
+                surname cannot reach core/marts; this warns that the source changed and that raw, staging, snapshots
+                and pii now hold more PII than before.
+              arguments:
+                expression: "~ '^[^[:space:]]\\.$'"
+              config:
+                severity: warn
+                store_failures: false
+      - name: email
+        description: Normalised email (lower(trim())).
+        tests:
+          - not_null:
+              config:
+                store_failures: false
+          - dbt_utils.expression_is_true:
+              description: >
+                Email looks like local@domain.tld; a malformed email breaks the hash join to CRM and the email_domain
+                field. A few are a data-entry issue (warn); more than 5% of customers means the export is broken.
+              arguments:
+                expression: "~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'"
+              config:
+                warn_if: ">0"
+                error_if: ">25"
+                store_failures: false
+          - unique:
+              description: Two customers sharing an email usually means a duplicate account; warn so CRM can merge them.
+              config:
+                severity: warn
+                store_failures: false
+      - name: is_test
+        description: True for test customers.
+        tests:
+          - not_null:
+              config:
+                store_failures: false

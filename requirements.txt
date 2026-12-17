@@ -1,0 +1,14 @@
+# Python libraries for the dbt project and the raw-data loader.
+# In Docker they are installed into a separate virtualenv inside the Airflow image
+# (see docker/airflow/Dockerfile); Airflow itself comes from the base image.
+# Locally:  python -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Pinned exactly so the batch-1 / batch-2 runs are reproducible.
+
+dbt-core==1.12.8
+dbt-postgres==1.11.0
+
+# Loader: COPY the CSV files into the raw schema
+psycopg[binary]==3.3.10
+
+# Tests
+pytest==9.2.0

@@ -2,10 +2,8 @@
 
   check_landing  -> skip the run when the landing folder holds no CSV
   load_landing   -> load each CSV into raw (append-only; content already loaded is skipped) and move it
-                    to landing/processed/<label>/; prints the label for the next task
-  dbt_build      -> incremental dbt build + tests, then unit tests; log in build_output/<label>.log
-
-Trigger with conf {"label": "batch_1"} to name the drop; scheduled runs use a UTC timestamp.
+                    to landing/processed/<run_ts>/ (run_ts = UTC time of the load); prints run_ts last
+  dbt_build      -> incremental dbt build + tests, then unit tests; log in build_output/<run_ts>.log
 """
 import os
 from datetime import datetime
@@ -13,7 +11,7 @@ from pathlib import Path
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.providers.standard.operators.python import ShortCircuitOperator
-from airflow.sdk import DAG, Param
+from airflow.sdk import DAG
 
 PRE = "set -euo pipefail; cd $DBT_PROJECT_DIR; "
 DBT = "$DBT_VENV/bin/dbt --no-use-colors"
@@ -30,16 +28,13 @@ with DAG(
     start_date=datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,
-    params={"label": Param("", type="string", description="Name of this drop; empty = UTC timestamp")},
     tags=["jaffle_shop", "dbt"],
 ) as dag:
     check_landing = ShortCircuitOperator(task_id="check_landing", python_callable=landing_has_files)
 
     load_landing = BashOperator(
         task_id="load_landing",
-        bash_command=PRE
-        + 'LABEL="{{ params.label }}"; LABEL="${LABEL:-$(date -u +%Y%m%dT%H%M%SZ)}"; '
-        + f'{LOAD} --landing --label "$LABEL" >&2; echo "$LABEL"',
+        bash_command=PRE + f"{LOAD} --landing",  # its last stdout line (run_ts) goes to XCom
     )
 
     dbt_build = BashOperator(

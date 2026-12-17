@@ -32,21 +32,25 @@ check_landing (skip if no CSV) → load_landing → dbt_build
 
 - **`load_landing`** ([scripts/load_raw.py](scripts/load_raw.py)) appends each CSV to `raw`, picking the table from
   the file name: `cdc_orders*`, `cdc_payments*` or `customers*`. As soon as a file is committed it is moved to
-  `Landing/processed/<label>/`. A file whose content was already loaded (same SHA-256) is moved without loading it
+  `Landing/processed/<run_ts>/`, where `run_ts` is the UTC time of the load (e.g. `20261217T091500Z`). A file
+  whose content was already loaded (same SHA-256) is moved without loading it
   again. A file that fails, or has an unknown name, stays in `Landing/` and fails the task after the others are done.
 - **`dbt_build`** runs the incremental build and its tests, then the unit tests, and writes
-  `build_output/<label>.log`. The label is a UTC timestamp, or the `label` you pass when triggering.
+  `build_output/<run_ts>.log`.
 
-To reproduce the two batches, copy each batch into `Landing/` and let the schedule pick it up, or trigger the DAG
-with a label so the log is named after the batch:
+To reproduce the two batches, copy each batch into `Landing/` and let the schedule pick it up (or trigger the DAG to
+skip the wait):
 
 ```bash
 cp data/batch_1/*.csv Landing/
-docker compose exec airflow airflow dags trigger jaffle_pipeline -c '{"label": "batch_1"}'
+docker compose exec airflow airflow dags trigger jaffle_pipeline
 # wait for the run to finish, then
 cp data/batch_2/*.csv Landing/
-docker compose exec airflow airflow dags trigger jaffle_pipeline -c '{"label": "batch_2"}'
+docker compose exec airflow airflow dags trigger jaffle_pipeline
 ```
+
+The two logs in [build_output/](build_output/) are those runs' `<run_ts>.log` files, renamed `batch_1.log` and
+`batch_2.log`.
 
 The DAG `jaffle_equivalence` (manual, or from CI) proves the incremental build equals a full refresh. It rebuilds
 everything into the `*_shadow` schemas with `--full-refresh`, then runs the `tag:equivalence` tests:

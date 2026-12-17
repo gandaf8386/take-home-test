@@ -1,5 +1,5 @@
 """Append-only loader: loads the CSV files dropped in the landing folder into the `raw` schema,
-then moves each loaded file to <landing>/processed/<label>/."""
+then moves each loaded file to <landing>/processed/<run_ts>/, run_ts = UTC time of the run."""
 import argparse
 import csv
 import hashlib
@@ -125,11 +125,11 @@ def _table_for(path: Path) -> str | None:
     return None
 
 
-def load_landing(conn, landing: Path, label: str, schema: str = "raw") -> dict[str, int]:
+def load_landing(conn, landing: Path, run_ts: str, schema: str = "raw") -> dict[str, int]:
     """Load every CSV in `landing` (not recursive) and move each one, once committed, to
-    landing/processed/<label>/. Files that fail, or whose name maps to no table, stay in landing
+    landing/processed/<run_ts>/. Files that fail, or whose name maps to no table, stay in landing
     and are reported in one RuntimeError after the others are done."""
-    archive = landing / "processed" / label
+    archive = landing / "processed" / run_ts
     loaded: dict[str, int] = {}
     problems: list[str] = []
     for path in sorted(landing.glob("*.csv")):
@@ -137,7 +137,7 @@ def load_landing(conn, landing: Path, label: str, schema: str = "raw") -> dict[s
         if table is None:
             problems.append(f"{path.name}: unknown file, expected a name starting with one of {sorted(LANDING_TABLES)}")
             continue
-        name = f"{label}/{path.name}"
+        name = f"{run_ts}/{path.name}"
         try:
             if table == "customers":
                 n = load_customers(conn, path, schema, name)
@@ -166,16 +166,16 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--reset", action="store_true", help="drop all project schemas")
     ap.add_argument("--landing", action="store_true", help="load the CSV files in $LANDING_DIR")
-    ap.add_argument("--label", help="name of this drop (archive folder); default: UTC timestamp")
     args = ap.parse_args()
     with connect() as conn:
         if args.reset:
             reset(conn)
             print("reset: dropped all schemas")
         if args.landing:
-            label = args.label or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            loaded = load_landing(conn, Path(os.environ["LANDING_DIR"]), label)
-            print(f"{label}: {len(loaded)} file(s) loaded")
+            run_ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            loaded = load_landing(conn, Path(os.environ["LANDING_DIR"]), run_ts)
+            print(f"{len(loaded)} file(s) loaded")
+            print(run_ts)  # last stdout line: Airflow pushes it to XCom to name the build log
 
 
 if __name__ == "__main__":
